@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { routes } from "@/content/routes";
-import { campaigns, causes, donationProcess } from "@/content/home";
+import { causes, donationProcess } from "@/content/home";
+import { getCampaigns } from "@/lib/campaigns";
 import { PageCta, PageHeader, PageSection, routeMetadata } from "@/components/layout/page-shell";
 import { ContactCards } from "@/components/contact/contact-cards";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
@@ -13,16 +14,17 @@ import { usdToKesRate } from "@/lib/fx";
 const route = routes.donate;
 export const metadata = routeMetadata(route);
 
-const designations = [
-  ...causes.map((c) => ({ value: c.slug, label: c.title, group: "Programmes" as const })),
-  ...campaigns.map((c) => ({ value: c.slug, label: c.title, group: "Initiatives" as const })),
-];
 
 /**
  * Online giving via Paystack (hosted checkout — see app/donate/actions.ts).
  * The page stays static; only the query-string pre-fill is read on the client.
  */
 export default async function SupportPage() {
+  const campaigns = await getCampaigns();
+  const designations = [
+    ...causes.map((c) => ({ value: c.slug, label: c.title, group: "Programmes" as const })),
+    ...campaigns.map((c) => ({ value: c.slug, label: c.title, group: "Initiatives" as const })),
+  ];
   const formProps = {
     enabled: paystackConfigured(),
     testMode: paystackTestMode(),

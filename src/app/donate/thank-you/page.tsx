@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { routes } from "@/content/routes";
-import { campaigns, causes } from "@/content/home";
+import { causes } from "@/content/home";
+import { getCampaigns } from "@/lib/campaigns";
 import { site } from "@/content/site";
 import { PageHeader } from "@/components/layout/page-shell";
 import { ButtonLink } from "@/components/ui/button";
@@ -81,7 +82,7 @@ async function Outcome({ searchParams }: Pick<PageProps<"/donate/thank-you">, "s
     const name = tx.metadata?.donor_name?.split(" ")[0];
     const designation = tx.metadata?.designation;
     const destination =
-      [...causes, ...campaigns].find((c) => c.slug === designation)?.title ?? "where it’s needed most";
+      [...causes, ...(await getCampaigns())].find((c) => c.slug === designation)?.title ?? "where it’s needed most";
     return (
       <Card
         tone="success"

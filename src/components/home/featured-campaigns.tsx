@@ -1,11 +1,11 @@
-import { campaigns } from "@/content/home";
+import { getCampaigns } from "@/lib/campaigns";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, SampleBadge, SplitLines } from "@/components/ui/primitives";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
 import { HorizontalItem, HorizontalScroll } from "./horizontal-scroll";
 
-export function FeaturedCampaigns() {
-  const featured = campaigns.filter((c) => c.featured);
+export async function FeaturedCampaigns() {
+  const featured = (await getCampaigns()).filter((c) => c.featured);
   const unverified = featured.some((c) => !c.verified);
 
   return (

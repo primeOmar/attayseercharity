@@ -3,7 +3,8 @@
 import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { campaigns, causes } from "@/content/home";
+import { causes } from "@/content/home";
+import { getCampaigns } from "@/lib/campaigns";
 import {
   AMOUNT_LIMITS,
   PAYSTACK_CURRENCIES,
@@ -11,6 +12,7 @@ import {
   ensureMonthlyPlan,
   initializeTransaction,
   paystackUsdEnabled,
+  upsertCustomerName,
   type PaystackCurrency,
 } from "@/lib/paystack";
 import { usdToKes, usdToKesRate } from "@/lib/fx";
@@ -22,8 +24,6 @@ export interface DonateState {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-/** Valid "designation" values: a programme or an initiative, else general fund. */
-const designations = new Set([...causes.map((c) => c.slug), ...campaigns.map((c) => c.slug)]);
 
 /**
  * Where Paystack sends the donor back to: the very host they are giving from,
@@ -58,6 +58,8 @@ export async function startDonation(_prev: DonateState, formData: FormData): Pro
   const amount = Math.round(Number((str("custom") || str("preset")).replace(/[,\s]/g, "")));
   const email = str("email").toLowerCase();
   const name = str("name").slice(0, 120);
+  // Valid designations: a programme or a published initiative, else general fund.
+  const designations = new Set([...causes.map((c) => c.slug), ...(await getCampaigns()).map((c) => c.slug)]);
   const designationRaw = str("designation");
   const designation = designations.has(designationRaw) ? designationRaw : "general";
 
@@ -82,7 +84,11 @@ export async function startDonation(_prev: DonateState, formData: FormData): Pro
       conversion = { pledged_amount: amount, pledged_currency: "USD", usd_kes_rate: rate };
     }
 
-    const plan = frequency === "monthly" ? await ensureMonthlyPlan(charge.amount, charge.currency) : undefined;
+    const [plan] = await Promise.all([
+      frequency === "monthly" ? ensureMonthlyPlan(charge.amount, charge.currency) : undefined,
+      // Lets subscription emails greet the donor by name.
+      name ? upsertCustomerName(email, name) : undefined,
+    ]);
     const tx = await initializeTransaction({
       email,
       amount: charge.amount,

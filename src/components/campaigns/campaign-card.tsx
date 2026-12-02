@@ -14,8 +14,9 @@ export function hasFunding(campaign: Campaign): campaign is Campaign & Required<
 }
 
 /** Where to send people who want to support an initiative. */
+/** Online giving, pre-selecting this initiative as the gift’s designation. */
 export function supportHref(campaign: Campaign) {
-  return hasFunding(campaign) ? `/donate?campaign=${campaign.slug}` : `/contact?about=${campaign.slug}`;
+  return `/donate?for=${encodeURIComponent(campaign.slug)}#give`;
 }
 
 export function FundingProgress({ campaign, tone = "dark" }: { campaign: Campaign; tone?: "dark" | "light" }) {

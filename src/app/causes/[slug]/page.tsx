@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { causes, campaigns } from "@/content/home";
+import { causes } from "@/content/home";
+import { getCampaigns } from "@/lib/campaigns";
 import { routes } from "@/content/routes";
 import { pageMetadata } from "@/lib/seo";
 import { PageCta, PageHeader, PageSection } from "@/components/layout/page-shell";
@@ -27,7 +28,7 @@ export default async function ProgrammePage({ params }: PageProps<"/causes/[slug
   const { slug } = await params;
   const cause = causes.find((c) => c.slug === slug && c.active);
   if (!cause) notFound();
-  const related = campaigns.filter((c) => c.causeSlug === cause.slug);
+  const related = (await getCampaigns()).filter((c) => c.causeSlug === cause.slug);
   const path = `/causes/${cause.slug}`;
 
   return (

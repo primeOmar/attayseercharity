@@ -249,7 +249,8 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial }
       <p className="mt-4 flex items-start justify-center gap-2 text-center text-xs text-ink-500">
         <Lock aria-hidden="true" className="mt-px size-3.5 shrink-0" />
         You’ll pay on Paystack’s secure page by card or M-Pesa. We never see or store your card details.
-        {frequency === "monthly" && " To change or stop a monthly gift at any time, just contact us."}
+        {frequency === "monthly" &&
+          " We’ll email you before each monthly gift, with a link to update your card or stop at any time."}
       </p>
     </form>
   );

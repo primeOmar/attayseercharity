@@ -106,7 +106,7 @@ export const getInvolved = {
 };
 
 export const privacy = {
-  updated: "November 2026",
+  updated: "December 2026",
   sections: [
     {
       title: "Who we are",
@@ -115,6 +115,22 @@ export const privacy = {
     {
       title: "Information you send us",
       body: "We respect the privacy of everyone who contacts us. When you email, call or write to us, we use the information you provide only to respond to your enquiry and to manage related communications.",
+    },
+    {
+      title: "Donations",
+      body: "Online gifts are processed by Paystack, a licensed payment provider. You enter your card or M-Pesa details on Paystack’s secure page — we never see or store them. Paystack shares with us your name (if you give it), email address, the amount, where you asked it to go, and a payment reference. That record is kept in our Paystack account so we can issue receipts, manage monthly gifts and meet our accounting obligations.",
+    },
+    {
+      title: "Donor accounts",
+      body: "If you create a donor account, we store your email address, the name, phone number and country you choose to give, and your email preferences, with our database provider Supabase. Your account shows your giving history by looking up gifts made with your email in Paystack. You can update your details or delete your account at any time from your account settings; payment records remain with Paystack as required for our accounts.",
+    },
+    {
+      title: "Emails about your gift",
+      body: "We use your email address only to send messages about your gift: a thank-you, reminders before each monthly gift, notices if a payment fails, and confirmation if you stop a monthly gift. These are sent through our email provider, Resend. If you choose to, we will also email you when we launch a new project or, occasionally, with a reminder of where help is needed — only with your opt-in, and every such email has a one-click unsubscribe link. We never sell or share donor details. Our service providers may process data outside Kenya, under safeguards required by the Data Protection Act.",
+    },
+    {
+      title: "Cookies and your browser",
+      body: "We do not use advertising or tracking cookies. Your browser may remember small preferences on this site, such as whether you chose shillings or US dollars when giving; this stays on your device.",
     },
     {
       title: "Beneficiaries",

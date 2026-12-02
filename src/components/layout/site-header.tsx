@@ -47,8 +47,10 @@ export function SiteHeader() {
   });
 
   const close = useCallback(() => setOpen(false), []);
+  /** Pages that open on a light surface (no dark photo header) need the light bar from the top. */
+  const lightTop = /^\/(login|account|admin|unsubscribe)(\/|$)/.test(pathname ?? "");
   /** Light bar once the page has scrolled off the hero photo (and the menu is closed). */
-  const light = scrolled && !open;
+  const light = (scrolled || lightTop) && !open;
 
   // Close the menu whenever the route changes.
   const [lastPath, setLastPath] = useState(pathname);

@@ -119,6 +119,6 @@ export const routes = {
     title: "Your giving, in one place.",
     description: "Sign in to see your donation history, receipts, recurring gifts and personal impact.",
     phase: "Phase 5",
-    ready: false,
+    ready: true,
   },
 } satisfies Record<string, RouteEntry>;

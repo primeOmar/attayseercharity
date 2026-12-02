@@ -377,3 +377,21 @@
     display: none !important;
   }
 }
+
+/* Donation receipts: print only the receipt (no site header, footer, panel nav). */
+@media print {
+  body:has(.receipt) header:not(.receipt header),
+  body:has(.receipt) footer:not(.receipt footer),
+  body:has(.receipt) aside,
+  body:has(.receipt) nav,
+  body:has(.receipt) form,
+  body:has(.receipt) [data-snap-veil] {
+    display: none !important;
+  }
+  body:has(.receipt) {
+    background: #fff;
+  }
+  body:has(.receipt) .receipt {
+    box-shadow: none;
+  }
+}

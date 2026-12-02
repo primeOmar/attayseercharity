@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays } from "lucide-react";
-import { campaigns, causes } from "@/content/home";
+import { causes } from "@/content/home";
+import { getCampaign, getCampaigns } from "@/lib/campaigns";
 import { routes } from "@/content/routes";
 import { pageMetadata } from "@/lib/seo";
 import { PageCta, PageHeader, PageSection } from "@/components/layout/page-shell";
@@ -10,13 +11,13 @@ import { FundingProgress, hasFunding, supportHref } from "@/components/campaigns
 import { SampleBadge } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 
-export function generateStaticParams() {
-  return campaigns.map((c) => ({ slug: c.slug }));
+export async function generateStaticParams() {
+  return (await getCampaigns()).map((c) => ({ slug: c.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/campaigns/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const campaign = campaigns.find((c) => c.slug === slug);
+  const campaign = await getCampaign(slug);
   if (!campaign) return {};
   return pageMetadata({
     title: campaign.title,
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/campaigns/[slug]"
 
 export default async function InitiativePage({ params }: PageProps<"/campaigns/[slug]">) {
   const { slug } = await params;
-  const campaign = campaigns.find((c) => c.slug === slug);
+  const campaign = await getCampaign(slug);
   if (!campaign) notFound();
   const cause = causes.find((c) => c.slug === campaign.causeSlug);
   const path = `/campaigns/${campaign.slug}`;
@@ -60,17 +61,26 @@ export default async function InitiativePage({ params }: PageProps<"/campaigns/[
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <div data-reveal className="lg:col-span-7">
             {!campaign.verified && <SampleBadge tone="light" className="mb-6">Sample campaign — figures for illustration only</SampleBadge>}
-            {hasFunding(campaign) ? (
-              <FundingProgress campaign={campaign} tone="light" />
+            {campaign.body ? (
+              <div className="space-y-5 text-lg leading-relaxed text-ink-800">
+                {campaign.body.split(/\n{2,}/).map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+              </div>
             ) : (
-              <p className="text-xl leading-relaxed text-ink-800">
-                Contact the foundation to learn about current needs and approved support arrangements for this
-                initiative — whether you are an individual, an institution or an organisation.
-              </p>
+              <p className="text-xl leading-relaxed text-ink-800">{campaign.summary}</p>
+            )}
+            {hasFunding(campaign) && (
+              <div className="mt-8">
+                <FundingProgress campaign={campaign} tone="light" />
+              </div>
             )}
             <ButtonLink href={supportHref(campaign)} variant="solid-dark" className="mt-8">
-              {hasFunding(campaign) ? "Donate to this initiative" : "Support this initiative"}
+              Donate to this initiative
             </ButtonLink>
+            <p className="mt-4 text-sm text-ink-500">
+              Giving as an institution or in kind? <Link href={`/contact?about=${campaign.slug}`} className="underline underline-offset-4 hover:text-green-700">Contact us</Link>.
+            </p>
           </div>
           {cause && (
             <aside data-reveal className="rounded-photo bg-ivory-200 p-7 lg:col-span-5">
