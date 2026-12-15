@@ -70,6 +70,15 @@ export const routes = {
     ready: true,
     image: images.volunteers,
   },
+  events: {
+    path: "/events",
+    eyebrow: "Events",
+    title: "Join us in person.",
+    description: "Fundraisers, community outreach, volunteer days and awareness events — and how to register.",
+    phase: "Live",
+    ready: true,
+    image: images.volunteers,
+  },
   news: {
     path: "/news",
     eyebrow: "News & stories",

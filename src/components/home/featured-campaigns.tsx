@@ -1,10 +1,11 @@
 import { getCampaigns } from "@/lib/campaigns";
+import type { CampaignsContent } from "@/lib/content/home-schema";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, SampleBadge, SplitLines } from "@/components/ui/primitives";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
 import { HorizontalItem, HorizontalScroll } from "./horizontal-scroll";
 
-export async function FeaturedCampaigns() {
+export async function FeaturedCampaigns({ content }: { content: CampaignsContent }) {
   const featured = (await getCampaigns()).filter((c) => c.featured);
   const unverified = featured.some((c) => !c.verified);
 
@@ -12,9 +13,9 @@ export async function FeaturedCampaigns() {
     <section aria-labelledby="campaigns-title" className="overflow-x-clip bg-ivory-50 pt-[var(--spacing-section)] pb-[calc(var(--spacing-section)*0.6)] text-ink-950">
       <div className="container-site mb-10 grid gap-8 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
-          <Eyebrow tone="red">Upcoming initiatives</Eyebrow>
+          <Eyebrow tone="red">{content.eyebrow}</Eyebrow>
           <h2 id="campaigns-title" data-reveal="lines" className="mt-6 font-display text-display-md">
-            <SplitLines lines={["What we’re", "planning next."]} italicLast accent="green" />
+            <SplitLines lines={content.title} italicLast accent="green" />
           </h2>
         </div>
         <div data-reveal className="flex flex-col items-start gap-5 lg:col-span-5 lg:items-end lg:text-right">
@@ -26,7 +27,7 @@ export async function FeaturedCampaigns() {
       </div>
 
       {/* overflow-x-clip (not hidden) on the section keeps the pinned track sticky. */}
-      <HorizontalScroll label="Upcoming initiatives">
+      <HorizontalScroll label={content.eyebrow || "Initiatives"}>
         {featured.map((campaign, i) => (
           <HorizontalItem key={campaign.slug}>
             <div data-reveal data-reveal-delay={i * 100} className="h-full">
@@ -39,10 +40,10 @@ export async function FeaturedCampaigns() {
             <p className="eyebrow text-gold-400">Get involved</p>
             <div>
               <p className="mt-10 font-display text-[clamp(2rem,1.5rem+1.6vw,3rem)] leading-[1.05]">
-                Every initiative starts with a conversation.
+                {content.ctaTitle}
               </p>
               <p className="mt-4 leading-relaxed text-ivory-100/80">
-                Contact us about current needs and approved support arrangements.
+                {content.ctaBody}
               </p>
             </div>
             <div className="mt-10 flex flex-wrap gap-3">

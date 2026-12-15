@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { campaigns as staticCampaigns } from "@/content/home";
 import { images } from "@/content/images";
-import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
+import { supabaseAnonKey, supabaseConfigured, supabaseUrl } from "@/lib/supabase/env";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Campaign, CurrencyCode, ImageAsset } from "@/types/content";
 
 export const PROJECTS_TAG = "projects";
@@ -24,15 +25,46 @@ export interface ProjectRow {
   raised: number | null;
   currency: CurrencyCode;
   featured: boolean;
-  status: "draft" | "published" | "closed";
+  status: CampaignStatus;
   published_at: string | null;
   notified_at: string | null;
+  category?: string | null;
+  beneficiary?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  image_url?: string | null;
+  gallery?: ImageAsset[] | null;
+  cta_label?: string | null;
+  seo?: Record<string, unknown> | null;
 }
 
-export type CampaignWithBody = Campaign & { body?: string | null; publishedAt?: string | null; fromDb?: boolean };
+export const CAMPAIGN_STATUSES = ["draft", "upcoming", "active", "completed", "paused", "archived"] as const;
+export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
+/** Statuses shown on the public website (also enforced by row-level security). */
+export const PUBLIC_CAMPAIGN_STATUSES: CampaignStatus[] = ["upcoming", "active", "completed", "paused"];
 
-export function rowToCampaign(r: ProjectRow): CampaignWithBody {
-  const image = (images as Record<string, ImageAsset>)[r.image_key] ?? images.ctaChildren;
+export type CampaignWithBody = Campaign & {
+  body?: string | null;
+  publishedAt?: string | null;
+  fromDb?: boolean;
+  status?: CampaignStatus;
+  beneficiary?: string | null;
+  startDate?: string | null;
+  gallery?: ImageAsset[];
+  ctaLabel?: string | null;
+  /** Verified online gifts (from the donations table) included in raised. */
+  onlineRaised?: number;
+  donors?: number;
+  seo?: Record<string, unknown> | null;
+};
+
+export function rowToCampaign(r: ProjectRow, totals?: { raised: number; donors: number }): CampaignWithBody {
+  const library = (images as Record<string, ImageAsset>)[r.image_key] ?? images.ctaChildren;
+  const image: ImageAsset = r.image_url
+    ? { src: r.image_url, alt: r.title, width: 1600, height: 1000 }
+    : library;
+  const online = totals?.raised ?? 0;
+  const raised = (r.raised ?? 0) + online;
   return {
     slug: r.slug,
     title: r.title,
@@ -41,7 +73,16 @@ export function rowToCampaign(r: ProjectRow): CampaignWithBody {
     image,
     when: r.when_label ?? undefined,
     goal: r.goal ?? undefined,
-    raised: r.raised ?? undefined,
+    raised: r.goal || raised ? raised : undefined,
+    onlineRaised: online,
+    donors: totals?.donors ?? 0,
+    endsOn: r.end_date ?? undefined,
+    startDate: r.start_date ?? null,
+    status: r.status,
+    beneficiary: r.beneficiary ?? null,
+    gallery: Array.isArray(r.gallery) ? r.gallery : [],
+    ctaLabel: r.cta_label ?? null,
+    seo: r.seo ?? null,
     currency: r.currency,
     featured: r.featured,
     verified: true,
@@ -70,7 +111,7 @@ export async function getCampaigns(): Promise<CampaignWithBody[]> {
       const { data, error } = await db
         .from("projects")
         .select("*")
-        .eq("status", "published")
+        .in("status", PUBLIC_CAMPAIGN_STATUSES)
         .order("published_at", { ascending: false });
       if (error) console.error("[campaigns] load failed:", error.message);
       rows = (data as ProjectRow[] | null) ?? [];
@@ -78,11 +119,51 @@ export async function getCampaigns(): Promise<CampaignWithBody[]> {
       console.error("[campaigns] load failed", err);
     }
   }
-  const fromDb = rows.map(rowToCampaign);
+  const totals = await campaignTotals();
+  const fromDb = rows.map((r) => rowToCampaign(r, totals.get(`${r.slug}|${r.currency}`)));
   const dbSlugs = new Set(fromDb.map((c) => c.slug));
   return [...fromDb, ...staticCampaigns.filter((c) => !dbSlugs.has(c.slug))];
 }
 
 export async function getCampaign(slug: string) {
   return (await getCampaigns()).find((c) => c.slug === slug);
+}
+
+/** Verified online totals per campaign (successful gifts minus refunds), keyed "slug|currency". */
+async function campaignTotals() {
+  const map = new Map<string, { raised: number; donors: number }>();
+  if (!supabaseConfigured()) return map;
+  try {
+    const { data, error } = await createSupabaseAdmin().from("campaign_totals").select("campaign, currency, raised, donors");
+    if (error) throw new Error(error.message);
+    for (const t of data ?? []) map.set(`${t.campaign}|${t.currency}`, { raised: Number(t.raised), donors: Number(t.donors) });
+  } catch (err) {
+    console.error("[campaigns] totals failed:", err instanceof Error ? err.message : err);
+  }
+  return map;
+}
+
+export interface CampaignUpdate {
+  id: string;
+  title: string;
+  body: string;
+  created_at: string;
+}
+
+/** Progress updates posted from the admin for a campaign (newest first). */
+export async function getCampaignUpdates(slug: string): Promise<CampaignUpdate[]> {
+  "use cache";
+  cacheTag(PROJECTS_TAG);
+  cacheLife("hours");
+  if (!supabaseConfigured()) return [];
+  try {
+    const db = createSupabaseAdmin();
+    const { data: p } = await db.from("projects").select("id").eq("slug", slug).in("status", PUBLIC_CAMPAIGN_STATUSES).maybeSingle();
+    if (!p) return [];
+    const { data } = await db.from("campaign_updates").select("id, title, body, created_at").eq("project_id", p.id).order("created_at", { ascending: false }).limit(30);
+    return (data ?? []) as CampaignUpdate[];
+  } catch (err) {
+    console.error("[campaigns] updates failed:", err instanceof Error ? err.message : err);
+    return [];
+  }
 }

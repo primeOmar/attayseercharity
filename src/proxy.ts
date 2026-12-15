@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { supabaseUrl, supabaseAnonKey } from "@/lib/supabase/env";
 
 /**
  * Keeps the donor's Supabase session fresh (rotates the auth cookie) and
@@ -7,8 +8,8 @@ import { createServerClient } from "@supabase/ssr";
  * Runs only on those paths, so public pages stay fully static.
  */
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = supabaseUrl;
+  const key = supabaseAnonKey;
   if (!url || !key) return NextResponse.next();
 
   let response = NextResponse.next({ request });

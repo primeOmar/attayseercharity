@@ -126,7 +126,7 @@ export const privacy = {
     },
     {
       title: "Emails about your gift",
-      body: "We use your email address only to send messages about your gift: a thank-you, reminders before each monthly gift, notices if a payment fails, and confirmation if you stop a monthly gift. These are sent through our email provider, Resend. If you choose to, we will also email you when we launch a new project or, occasionally, with a reminder of where help is needed — only with your opt-in, and every such email has a one-click unsubscribe link. We never sell or share donor details. Our service providers may process data outside Kenya, under safeguards required by the Data Protection Act.",
+      body: "We use your email address only to send messages about your gift: a thank-you, reminders before each monthly gift, notices if a payment fails, and confirmation if you stop a monthly gift. These are sent through our email service provider. If you choose to, we will also email you when we launch a new project or, occasionally, with a reminder of where help is needed — only with your opt-in, and every such email has a one-click unsubscribe link. We never sell or share donor details. Our service providers may process data outside Kenya, under safeguards required by the Data Protection Act.",
     },
     {
       title: "Cookies and your browser",

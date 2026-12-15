@@ -40,9 +40,11 @@ export async function getDonor(): Promise<Donor | null> {
 
   const { data: p } = await supabase
     .from("profiles")
-    .select("full_name, phone, country, notify_projects, notify_reminders, onboarded_at")
+    .select("*")
     .eq("id", user.id)
     .maybeSingle();
+  // Deactivated by staff (CRM): treated as signed out. Bootstrap admins are never locked out.
+  if ((p as { status?: string } | null)?.status === "deactivated" && !isAdminEmail(user.email)) return null;
 
   const fullName = (p?.full_name as string | null) ?? null;
   return {
@@ -63,11 +65,5 @@ export async function getDonor(): Promise<Donor | null> {
 export async function requireDonor(next = "/account"): Promise<Donor> {
   const donor = await getDonor();
   if (!donor) redirect(`/login?next=${encodeURIComponent(next)}`);
-  return donor;
-}
-
-export async function requireAdmin(): Promise<Donor> {
-  const donor = await requireDonor("/admin/projects");
-  if (!donor.isAdmin) redirect("/account");
   return donor;
 }

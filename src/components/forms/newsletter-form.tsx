@@ -1,72 +1,77 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ArrowRight, Check } from "lucide-react";
+import { useActionState, useId, useState, type FormEvent } from "react";
+import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { subscribeNewsletter, type NewsletterState } from "@/app/(site)/newsletter-actions";
+import { cn } from "@/lib/utils";
 
-/** Pragmatic email check; the server will re-validate once signup is connected. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/**
- * Newsletter signup (frontend only).
- * Dependency-free on purpose: it ships in the footer of every page, so it must
- * stay tiny. TODO(backend): POST to the mailing-list provider. Until then the
- * success state explicitly says nothing was sent.
- */
-export function NewsletterForm() {
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+/** Newsletter opt-in (stored in Supabase). Checked in the browser first, then on the server. */
+export function NewsletterForm({ tone = "dark" }: { tone?: "dark" | "light" }) {
+  const id = useId();
+  const [state, action, pending] = useActionState<NewsletterState, FormData>(subscribeNewsletter, {});
+  const [clientError, setClientError] = useState<string | null>(null);
+  const error = clientError ?? state.error;
+  const dark = tone === "dark";
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
     const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
     if (!EMAIL.test(email)) {
-      setError("Please enter a valid email address.");
-      e.currentTarget.querySelector<HTMLInputElement>("input")?.focus();
-      return;
+      e.preventDefault();
+      setClientError("Please enter a valid email address.");
+      e.currentTarget.querySelector<HTMLInputElement>("input[type=email]")?.focus();
     }
-    setError(null);
-    setDone(true);
   };
 
-  if (done) {
+  if (state.ok) {
     return (
-      <p role="status" className="flex items-start gap-3 text-sm text-ivory-100">
-        <Check aria-hidden="true" className="mt-0.5 size-4 text-gold-400" />
-        <span>
-          Thanks! <span className="text-ivory-200/90">(Preview only — newsletter signup is not yet connected.)</span>
-        </span>
+      <p role="status" className={cn("flex items-start gap-3 text-sm", dark ? "text-ivory-100" : "text-ink-800")}>
+        <Check aria-hidden="true" className={cn("mt-0.5 size-4", dark ? "text-gold-400" : "text-green-700")} />
+        <span>Thank you — you’re subscribed. You can unsubscribe from any email.</span>
       </p>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="w-full">
-      <label htmlFor="newsletter-email" className="sr-only">
+    <form action={action} onSubmit={onSubmit} noValidate className="w-full">
+      <label htmlFor={`${id}-email`} className="sr-only">
         Email address
       </label>
-      <div className="flex items-center border-b border-ivory-100/30 transition-colors focus-within:border-gold-400">
+      {/* Honeypot for bots — hidden from people and assistive tech. */}
+      <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+      <div
+        className={cn(
+          "flex items-center border-b transition-colors",
+          dark ? "border-ivory-100/30 focus-within:border-gold-400" : "border-ink-950/25 focus-within:border-green-700",
+        )}
+      >
         <input
-          id="newsletter-email"
+          id={`${id}-email`}
           name="email"
           type="email"
           inputMode="email"
           autoComplete="email"
           placeholder="Your email address"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "newsletter-error" : undefined}
-          onChange={() => error && setError(null)}
-          className="min-w-0 flex-1 bg-transparent py-4 text-base text-ivory-50 placeholder:text-ivory-200/75 focus:outline-none"
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={() => clientError && setClientError(null)}
+          className={cn(
+            "min-w-0 flex-1 bg-transparent py-4 text-base focus:outline-none",
+            dark ? "text-ivory-50 placeholder:text-ivory-200/75" : "text-ink-950 placeholder:text-ink-500",
+          )}
         />
         <button
           type="submit"
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-metal text-ink-950 transition-transform hover:scale-105"
+          disabled={pending}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-metal text-ink-950 transition-transform hover:scale-105 disabled:opacity-70"
         >
-          <ArrowRight aria-hidden="true" className="size-4" />
+          {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-4" />}
           <span className="sr-only">Subscribe</span>
         </button>
       </div>
       {error && (
-        <p id="newsletter-error" role="alert" className="mt-2 text-sm text-red-500">
+        <p id={`${id}-error`} role="alert" className={cn("mt-2 text-sm", dark ? "text-red-500" : "text-red-700")}>
           {error}
         </p>
       )}

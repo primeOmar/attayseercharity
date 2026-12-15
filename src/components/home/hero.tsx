@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { hero } from "@/content/home";
+import { SECTION_DEFAULTS, type HeroContent } from "@/lib/content/home-schema";
 import { ButtonLink } from "@/components/ui/button";
 import { Sparkle } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,11 @@ const WORD_STEP = 85;
  *  - scroll: the photo settles back into a floating card, the headline lines
  *    split apart in opposite directions and the copy lifts away (HeroMedia).
  */
-export function Hero() {
+export function Hero({ content }: { content: HeroContent }) {
+  const tones = ["gold", "green", "red"] as const;
+  // The slider needs at least one photo: fall back to the original set.
+  const source = content.slides.length ? content.slides : (SECTION_DEFAULTS.hero as unknown as HeroContent).slides;
+  const slides = source.map((s, i) => ({ id: `slide-${i}`, label: s.label, caption: s.caption, image: s.image, tone: tones[i % 3] }));
   let wordIndex = 0;
 
   return (
@@ -33,7 +37,7 @@ export function Hero() {
       // as it opens), while the split headline lines stay clipped sideways.
       className="relative isolate flex min-h-[100svh] overflow-x-clip bg-green-950 bg-green-deep"
     >
-      <HeroMedia slides={hero.slides} />
+      <HeroMedia slides={slides} video={content.video} overlay={content.overlay} />
 
       <div data-hero-content className="relative z-[6] container-site grid grid-cols-1 pt-32 pb-44 sm:pb-48 lg:grid-cols-12 lg:pb-32">
         <div data-hero-column className="flex flex-col justify-end lg:col-span-7 lg:pr-10">
@@ -43,15 +47,15 @@ export function Hero() {
             style={{ animationDelay: "450ms" }}
           >
             <Sparkle className="size-4" />
-            {hero.eyebrow}
+            {content.eyebrow}
           </p>
 
           <h1
             id="hero-title"
             className="mt-6 font-display text-[clamp(3rem,1.4rem+6.6vw,8rem)] leading-[0.95] text-ivory-50 [text-shadow:0_2px_30px_rgb(11_10_8/0.35)] lg:text-[clamp(3.5rem,0.8rem+4.6vw,7rem)]"
           >
-            {hero.title.map((line, li) => {
-              const accent = li === hero.title.length - 1;
+            {content.title.map((line, li) => {
+              const accent = li === content.title.length - 1;
               const words = line.split(" ");
               return (
                 // One block per line so the scroll can split the lines apart.
@@ -91,7 +95,7 @@ export function Hero() {
             className="mt-8 max-w-xl text-base leading-relaxed text-ivory-50/90 motion-safe:animate-fade-up sm:text-lg"
             style={{ animationDelay: `${WORD_START + wordIndex * WORD_STEP + 100}ms` }}
           >
-            {hero.lede}
+            {content.lede}
           </p>
 
           <div
@@ -99,12 +103,16 @@ export function Hero() {
             className="mt-10 flex flex-wrap items-center gap-3 motion-safe:animate-fade-up"
             style={{ animationDelay: `${WORD_START + wordIndex * WORD_STEP + 250}ms` }}
           >
-            <ButtonLink href="/donate" size="lg" magnetic>
-              Donate now
-            </ButtonLink>
-            <ButtonLink href="#impact" variant="outline" size="lg" arrow={false} magnetic>
-              Explore our impact
-            </ButtonLink>
+            {content.primaryCta.href && (
+              <ButtonLink href={content.primaryCta.href} size="lg" magnetic>
+                {content.primaryCta.label}
+              </ButtonLink>
+            )}
+            {content.secondaryCta.href && (
+              <ButtonLink href={content.secondaryCta.href} variant="outline" size="lg" arrow={false} magnetic>
+                {content.secondaryCta.label}
+              </ButtonLink>
+            )}
             <a
               href="#mission"
               className="group ml-2 hidden items-center gap-3 text-[0.75rem] font-medium tracking-[0.2em] text-ivory-50/85 uppercase transition-colors hover:text-gold-300 md:inline-flex"

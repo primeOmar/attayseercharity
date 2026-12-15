@@ -1,9 +1,11 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Photo } from "@/components/ui/photo";
 import type { Activity } from "@/content/pages";
 import { cn } from "@/lib/utils";
 
 /** One reported activity: photo, facts table and narrative. */
-export function ActivityReport({ activity, flip = false }: { activity: Activity; flip?: boolean }) {
+export function ActivityReport({ activity, flip = false, href }: { activity: Activity; flip?: boolean; href?: string }) {
   const facts = [
     { label: "Focus", value: activity.focus },
     { label: "Date", value: activity.date },
@@ -34,6 +36,11 @@ export function ActivityReport({ activity, flip = false }: { activity: Activity;
             </div>
           ))}
         </dl>
+        {href && (
+          <Link href={href} className="mt-6 inline-flex items-center gap-2 font-medium text-green-700 underline underline-offset-4 hover:no-underline">
+            Read the full report <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        )}
       </div>
     </article>
   );

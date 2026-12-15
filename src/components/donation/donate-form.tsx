@@ -3,7 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Loader2, Lock } from "lucide-react";
-import { startDonation, type DonateState } from "@/app/donate/actions";
+import { startDonation, type DonateState } from "@/app/(site)/donate/actions";
 import { donation } from "@/content/site";
 import type { CurrencyCode, DonationFrequency } from "@/types/content";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -19,6 +19,10 @@ export interface DonateFormProps {
   usdRate?: number | null;
   designations: { value: string; label: string; group: "Programmes" | "Initiatives" }[];
   initial?: { frequency?: DonationFrequency; currency?: CurrencyCode; amount?: number; designation?: string };
+  /** From Admin → Payment settings. */
+  currencies?: CurrencyCode[];
+  presets?: Partial<Record<CurrencyCode, number[]>>;
+  monthly?: boolean;
 }
 
 const field =
@@ -28,21 +32,23 @@ const field =
  * Full donation form → server action → Paystack hosted checkout.
  * Card and M-Pesa details are entered on Paystack's page, never on this site.
  */
-export function DonateForm({ enabled, testMode, usdRate, designations, initial }: DonateFormProps) {
+export function DonateForm({ enabled, testMode, usdRate, designations, initial, currencies = donation.currencies, presets: presetOverrides, monthly = true }: DonateFormProps) {
+  const presetsFor = (c: CurrencyCode) => presetOverrides?.[c] ?? donation.presets[c];
   const uid = useId();
   const [state, action, pending] = useActionState<DonateState, FormData>(startDonation, {});
 
-  const startCurrency = initial?.currency && donation.currencies.includes(initial.currency) ? initial.currency : donation.defaultCurrency;
-  const [frequency, setFrequency] = useState<DonationFrequency>(initial?.frequency ?? "one-time");
+  const startCurrency = initial?.currency && currencies.includes(initial.currency) ? initial.currency : currencies.includes(donation.defaultCurrency) ? donation.defaultCurrency : currencies[0];
+  const [frequency, setFrequency] = useState<DonationFrequency>(monthly ? (initial?.frequency ?? "one-time") : "one-time");
   const [currency, setCurrency] = useState<CurrencyCode>(startCurrency);
-  const presets = donation.presets[currency];
+  const presets = presetsFor(currency);
   const initialIsPreset = initial?.amount != null && presets.includes(initial.amount);
   const [preset, setPreset] = useState<string>(String(initialIsPreset ? initial!.amount : presets[1]));
   const [custom, setCustom] = useState(initial?.amount != null && !initialIsPreset ? String(initial.amount) : "");
 
   const changeCurrency = (c: CurrencyCode) => {
+    if (!currencies.includes(c)) return;
     setCurrency(c);
-    setPreset(String(donation.presets[c][1]));
+    setPreset(String(presetsFor(c)[1] ?? presetsFor(c)[0]));
     setCustom("");
   };
   // Kenya → KSh, elsewhere → USD (unless the donor chose before or the URL says).
@@ -78,7 +84,7 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial }
         <fieldset className="min-w-0">
           <legend className="sr-only">Donation frequency</legend>
           <div className="flex rounded-pill border border-ink-950/15 p-1">
-            {(["one-time", "monthly"] as const).map((f) => (
+            {(monthly ? (["one-time", "monthly"] as const) : (["one-time"] as const)).map((f) => (
               <label
                 key={f}
                 className={cn(
@@ -94,6 +100,7 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial }
         </fieldset>
 
         <CurrencyToggle
+          options={currencies}
           value={currency}
           onChange={(c) => {
             rememberCurrency(c);

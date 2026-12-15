@@ -1,12 +1,18 @@
 import { Photo } from "@/components/ui/photo";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Clock } from "lucide-react";
-import { stories } from "@/content/home";
+import type { StoriesContent } from "@/lib/content/home-schema";
+import type { Story } from "@/types/content";
 import { Eyebrow, SampleBadge, SplitLines } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 
-export function ImpactStories() {
+/** CMS articles have their own page; the original stories point at the impact report. */
+const storyHref = (s: Story & { body?: string }) => (s.body ? `/news/${s.slug}` : `/impact#${s.slug}`);
+
+export function ImpactStories({ content, stories: all }: { content: StoriesContent; stories: (Story & { body?: string })[] }) {
+  const stories = all.slice(0, Math.max(1, content.count || 3));
   const [feature, ...rest] = stories;
+  if (!feature) return null;
   const unverified = stories.some((s) => !s.verified);
 
   return (
@@ -14,9 +20,9 @@ export function ImpactStories() {
       <div className="container-site">
         <div className="mb-14 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Eyebrow tone="green">Activities & impact</Eyebrow>
+            <Eyebrow tone="green">{content.eyebrow}</Eyebrow>
             <h2 id="stories-title" data-reveal="lines" className="mt-6 font-display text-display-md">
-              <SplitLines lines={["Recent work", "in the field."]} italicLast accent="green" />
+              <SplitLines lines={content.title} italicLast accent="green" />
             </h2>
           </div>
           <div data-reveal className="flex flex-col items-start gap-5 lg:items-end">
@@ -43,7 +49,7 @@ export function ImpactStories() {
               <div>
                 <p className="eyebrow text-green-700">{feature.category}</p>
                 <h3 className="mt-3 font-display text-[clamp(2rem,1.5rem+1.8vw,3.25rem)] leading-[1.02]">
-                  <Link href={`/impact#${feature.slug}`} className="after:absolute after:inset-0 after:content-['']">
+                  <Link href={storyHref(feature)} className="after:absolute after:inset-0 after:content-['']">
                     {feature.title}
                   </Link>
                 </h3>
@@ -80,7 +86,7 @@ export function ImpactStories() {
                   <div className="flex flex-col">
                     <p className="eyebrow text-green-700">{story.category}</p>
                     <h3 className="mt-2 font-display text-2xl leading-tight sm:text-[1.75rem]">
-                      <Link href={`/impact#${story.slug}`} className="after:absolute after:inset-0 after:content-['']">
+                      <Link href={storyHref(story)} className="after:absolute after:inset-0 after:content-['']">
                         {story.title}
                       </Link>
                     </h3>

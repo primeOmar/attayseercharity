@@ -3,12 +3,15 @@ import { cn } from "@/lib/utils";
 import { site } from "@/content/site";
 
 /** The approved emblem (transparent cut-out of the official logo). */
-export function LogoMark({ className, priority = false }: { className?: string; priority?: boolean }) {
+type Emblem = { src: string; width: number; height: number } | null | undefined;
+
+export function LogoMark({ className, priority = false, emblem }: { className?: string; priority?: boolean; emblem?: Emblem }) {
+  const img = emblem ?? site.logo.emblem;
   return (
     <Image
-      src={site.logo.emblem.src}
-      width={site.logo.emblem.width}
-      height={site.logo.emblem.height}
+      src={img.src}
+      width={img.width}
+      height={img.height}
       alt=""
       sizes="64px"
       loading={priority ? "eager" : "lazy"}
@@ -23,10 +26,21 @@ export function LogoMark({ className, priority = false }: { className?: string; 
  * on dark surfaces we set the wordmark in ivory with the gold subline so it
  * stays legible (contrast-safe) while keeping the logo's structure.
  */
-export function Logo({ className, tone = "light", priority = false }: { className?: string; tone?: "light" | "dark"; priority?: boolean }) {
+export function Logo({
+  className,
+  tone = "light",
+  priority = false,
+  emblem,
+}: {
+  className?: string;
+  tone?: "light" | "dark";
+  priority?: boolean;
+  /** Logo uploaded in Website settings (replaces the built-in emblem). */
+  emblem?: Emblem;
+}) {
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-2.5 sm:gap-3", className)}>
-      <LogoMark priority={priority} className="h-10 sm:h-11" />
+      <LogoMark priority={priority} emblem={emblem} className="h-10 sm:h-11" />
       {/* Very narrow phones (<360px) show the emblem alone; the subline joins from sm. */}
       <span className="hidden min-w-0 flex-col leading-none whitespace-nowrap min-[360px]:flex">
         <span

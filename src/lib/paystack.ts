@@ -72,6 +72,8 @@ export interface InitializeInput {
   reference: string;
   callbackUrl: string;
   plan?: string;
+  /** Restrict checkout methods (card, mobile_money, bank, …); all enabled ones when omitted. */
+  channels?: string[];
   metadata?: Record<string, unknown>;
 }
 
@@ -85,6 +87,7 @@ export async function initializeTransaction(input: InitializeInput) {
       reference: input.reference,
       callback_url: input.callbackUrl,
       ...(input.plan ? { plan: input.plan } : {}),
+      ...(input.channels?.length ? { channels: input.channels } : {}),
       metadata: input.metadata,
     }),
   });
@@ -259,4 +262,53 @@ export function txMeta(m: DonorTransaction["metadata"]): NonNullable<VerifiedTra
     }
   }
   return {};
+}
+
+/* ---------------------------------------------------------------------------
+ * Admin: reconciliation and refunds
+ * ------------------------------------------------------------------------- */
+
+/** A transaction as Paystack's list/verify/webhook payloads describe it (fields we use). */
+export interface PaystackTx {
+  id?: number;
+  reference: string;
+  status: string;
+  amount: number; // subunits
+  currency: string;
+  fees?: number | null; // subunits
+  channel?: string | null;
+  paid_at?: string | null;
+  paidAt?: string | null;
+  created_at?: string | null;
+  createdAt?: string | null;
+  customer?: { email?: string; first_name?: string | null; last_name?: string | null } | null;
+  authorization?: { country_code?: string | null; channel?: string | null } | null;
+  metadata?: unknown;
+  plan?: unknown;
+  plan_object?: { plan_code?: string } | null;
+  subscription?: { subscription_code?: string } | null;
+}
+
+/** One page of transactions in a date range (newest first). */
+export async function listTransactions({ from, to, page = 1, perPage = 100 }: { from?: string; to?: string; page?: number; perPage?: number }) {
+  const q = new URLSearchParams({ perPage: String(perPage), page: String(page) });
+  if (from) q.set("from", from);
+  if (to) q.set("to", to);
+  return call<PaystackTx[]>(`/transaction?${q}`);
+}
+
+export async function fetchTransactionByReference(reference: string) {
+  return call<PaystackTx>(`/transaction/verify/${encodeURIComponent(reference)}`);
+}
+
+/** Full or partial refund (amount in subunits; omit for full). */
+export async function createRefund(reference: string, amountSubunits?: number, note?: string) {
+  return call<{ status: string; amount: number; currency: string }>(`/refund`, {
+    method: "POST",
+    body: JSON.stringify({
+      transaction: reference,
+      ...(amountSubunits ? { amount: amountSubunits } : {}),
+      ...(note ? { merchant_note: note.slice(0, 200) } : {}),
+    }),
+  });
 }

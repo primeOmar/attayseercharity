@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75],
-    // Add CMS / CDN hosts here when real photography is served remotely.
-    remotePatterns: [],
+    // Media library files live in Supabase Storage (public bucket "media").
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
   turbopack: {
     rules: {

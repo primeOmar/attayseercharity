@@ -1,17 +1,10 @@
 import { FileText } from "lucide-react";
-import { transparency } from "@/content/home";
+import type { TransparencyContent } from "@/lib/content/home-schema";
 import { ButtonLink } from "@/components/ui/button";
-import { Eyebrow, SampleBadge } from "@/components/ui/primitives";
-import { cn, pad2 } from "@/lib/utils";
+import { Eyebrow } from "@/components/ui/primitives";
+import { pad2 } from "@/lib/utils";
 
-const toneBg = {
-  green: "bg-green-metal",
-  gold: "bg-gold-metal",
-  red: "bg-red-metal",
-  neutral: "bg-ink-400",
-} as const;
-
-export function TransparencySection() {
+export function TransparencySection({ content: transparency }: { content: TransparencyContent }) {
   return (
     <section aria-labelledby="transparency-title" className="bg-wash-green py-[var(--spacing-section)] text-ink-950">
       <div className="container-site grid gap-16 lg:grid-cols-12">
@@ -24,31 +17,6 @@ export function TransparencySection() {
             {transparency.body}
           </p>
 
-          {/* Allocation — shown only once a split is published */}
-          {transparency.allocation.length > 0 && (
-          <figure data-reveal className="mt-12">
-            <figcaption className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-sm font-medium tracking-wide uppercase">How each gift is allocated</span>
-              {!transparency.allocationVerified && <SampleBadge tone="light">Sample split</SampleBadge>}
-            </figcaption>
-            <div className="flex h-3 w-full gap-1 overflow-hidden" aria-hidden="true">
-              {transparency.allocation.map((a) => (
-                <span key={a.label} data-reveal="bar" className={cn("h-full", toneBg[a.tone])} style={{ width: `${a.percent}%` }} />
-              ))}
-            </div>
-            <dl className="mt-5 grid grid-cols-3 gap-3 sm:gap-4">
-              {transparency.allocation.map((a) => (
-                <div key={a.label}>
-                  <dt className="flex items-center gap-2 text-xs text-ink-700 sm:text-sm">
-                    <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", toneBg[a.tone])} />
-                    {a.label}
-                  </dt>
-                  <dd className="mt-1 font-display text-4xl">{a.percent}%</dd>
-                </div>
-              ))}
-            </dl>
-          </figure>
-          )}
         </div>
 
         <div className="lg:col-span-6 lg:col-start-7">
@@ -72,8 +40,8 @@ export function TransparencySection() {
                     <span className="block font-medium">{r.title}</span>
                     <span className="text-sm text-ink-500">{r.period}</span>
                   </span>
-                  {r.status === "available" && r.href ? (
-                    <a href={r.href} className="text-sm font-medium underline underline-offset-4">
+                  {r.file?.src ? (
+                    <a href={r.file.src} className="text-sm font-medium underline underline-offset-4">
                       Download
                     </a>
                   ) : (

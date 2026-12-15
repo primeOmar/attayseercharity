@@ -4,7 +4,7 @@ import { Photo } from "@/components/ui/photo";
 import Link from "next/link";
 import { useRef, type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { mission } from "@/content/home";
+import type { MissionContent } from "@/lib/content/home-schema";
 import { collage } from "@/content/images";
 import { cn } from "@/lib/utils";
 import { gsap, motionQueries, useGSAP } from "@/lib/animation/gsap";
@@ -29,7 +29,7 @@ const positions: { left: string; top: string; mLeft?: string; mTop?: string; w: 
  *  2. Mission statement whose words brighten from grey to ivory with scroll.
  * Without JS / with reduced motion everything renders in its final state.
  */
-export function Mission() {
+export function Mission({ content: mission }: { content: MissionContent }) {
   const root = useRef<HTMLElement>(null);
 
   useGSAP(

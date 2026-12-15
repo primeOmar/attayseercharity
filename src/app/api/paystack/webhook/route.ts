@@ -1,6 +1,12 @@
+import { createHash } from "node:crypto";
 import { after } from "next/server";
-import { causes } from "@/content/home";
 import { getCampaigns } from "@/lib/campaigns";
+import { getPrograms } from "@/lib/content/public";
+import { recordRefund, recordTransaction } from "@/lib/donations";
+import { automationOn, teamNotifyEmail } from "@/lib/automations";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { supabaseConfigured } from "@/lib/supabase/env";
+import type { PaystackTx } from "@/lib/paystack";
 import { sendEmail } from "@/lib/email";
 import { redactEmails } from "@/lib/redact";
 import { donorEmails, formatDate, formatMoney } from "@/lib/donor-emails";
@@ -21,6 +27,10 @@ import { fetchSubscription, manageLink, validWebhookSignature, type Subscription
  *   invoice.create          reminder ~3 days before each monthly charge
  *   invoice.payment_failed  "update your card"
  *   subscription.not_renew / subscription.disable   "your monthly gift has stopped"
+ *   refund.processed        marks the donation refunded
+ *
+ * Every delivery is stored in webhook_events (admin → Payments → Webhooks).
+ * A repeat delivery of the same body is acknowledged and ignored.
  */
 
 type Data = Record<string, unknown>;
@@ -54,7 +64,37 @@ export async function POST(request: Request) {
     subscription: event.data?.subscription_code ?? (event.data?.subscription as Data | undefined)?.subscription_code,
   });
 
-  after(() => handle(event.event ?? "", event.data ?? {}).catch((err) => console.error("[paystack] handler failed", redactEmails(String(err)))));
+  // Log the delivery; a duplicate body means Paystack is retrying something we already handled.
+  let logId: number | null = null;
+  if (supabaseConfigured()) {
+    const { data: logged, error } = await createSupabaseAdmin()
+      .from("webhook_events")
+      .insert({
+        provider: "paystack",
+        event: event.event ?? "unknown",
+        reference: typeof event.data?.reference === "string" ? event.data.reference : null,
+        dedupe_key: createHash("sha256").update(raw).digest("hex"),
+        payload: event,
+      })
+      .select("id")
+      .single();
+    if (error?.code === "23505") return new Response(null, { status: 200 });
+    if (error) console.error("[paystack] webhook log failed:", error.message);
+    logId = (logged?.id as number | undefined) ?? null;
+  }
+
+  after(async () => {
+    let failure: string | null = null;
+    try {
+      await handle(event.event ?? "", event.data ?? {});
+    } catch (err) {
+      failure = redactEmails(String(err)).slice(0, 500);
+      console.error("[paystack] handler failed", failure);
+    }
+    if (logId) {
+      await createSupabaseAdmin().from("webhook_events").update({ processed_at: new Date().toISOString(), error: failure }).eq("id", logId);
+    }
+  });
 
   // Acknowledge quickly; Paystack retries non-2xx responses.
   return new Response(null, { status: 200 });
@@ -63,7 +103,7 @@ export async function POST(request: Request) {
 /* ---------------------------------------------------------------- */
 
 const destinationOf = async (slug?: string) =>
-  [...causes, ...(await getCampaigns())].find((c) => c.slug === slug)?.title ?? "where it’s needed most";
+  [...(await getPrograms()), ...(await getCampaigns())].find((c) => c.slug === slug)?.title ?? "where it’s needed most";
 
 /** Paystack sends metadata as an object, or as "" / a JSON string. */
 function meta(d: Data): Meta {
@@ -97,6 +137,7 @@ async function handle(type: string, d: Data) {
       const customer = (d.customer ?? {}) as Customer;
       const reference = String(d.reference ?? "");
       if (!customer.email || !reference) return;
+      await recordTransaction(d as unknown as PaystackTx);
       const amount = amountLabel(d, m);
       const plan = d.plan as Data | string | undefined;
       const hasPlan = Boolean(plan && (typeof plan === "string" ? plan : plan.plan_code));
@@ -104,15 +145,16 @@ async function handle(type: string, d: Data) {
       const firstPayment = reference.startsWith("ATD-");
       const name = m.donor_name ?? customer.first_name;
 
-      if (firstPayment && m.frequency !== "monthly") {
+      const thanks = await automationOn("donationThanks");
+      if (thanks && firstPayment && m.frequency !== "monthly") {
         await sendEmail(donorEmails.oneTimeThanks({ to: customer.email, name, amount, destination: await destinationOf(m.designation), reference }));
-      } else if (!firstPayment && hasPlan) {
+      } else if (thanks && !firstPayment && hasPlan) {
         await sendEmail(donorEmails.monthlyThanks({ to: customer.email, name, amount, reference }));
       }
       // (First monthly payment: the welcome email comes from subscription.create.)
 
-      const team = process.env.GIFT_NOTIFY_EMAIL;
-      if (team) {
+      const team = await teamNotifyEmail();
+      if (team && (await automationOn("teamGiftNotice"))) {
         await sendEmail(
           donorEmails.teamNotice({
             to: team,
@@ -146,7 +188,7 @@ async function handle(type: string, d: Data) {
 
     case "invoice.create": {
       const code = subCode(d);
-      if (!code) return;
+      if (!code || !(await automationOn("monthlyReminder"))) return;
       const sub = await fetchSubscription(code);
       if (sub.status !== "active") return;
       await sendEmail(
@@ -164,7 +206,7 @@ async function handle(type: string, d: Data) {
 
     case "invoice.payment_failed": {
       const code = subCode(d);
-      if (!code) return;
+      if (!code || !(await automationOn("donationFailed"))) return;
       const sub = await fetchSubscription(code);
       await sendEmail(
         donorEmails.paymentFailed({
@@ -175,6 +217,12 @@ async function handle(type: string, d: Data) {
           key: `${code}-${String(d.invoice_code ?? sub.next_payment_date ?? "")}`,
         }),
       );
+      return;
+    }
+
+    case "refund.processed": {
+      const ref = String((d.transaction as Data | undefined)?.reference ?? d.transaction_reference ?? "");
+      if (ref) await recordRefund(ref, Number(d.amount ?? 0) || null);
       return;
     }
 

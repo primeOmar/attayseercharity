@@ -28,6 +28,18 @@ interface Block {
   code?: string;
   /** Marketing mail: unsubscribe URL (footer link + List-Unsubscribe headers). */
   unsubscribe?: string;
+  /** Pre-sanitized rich text from an admin template (inserted after the paragraphs). */
+  bodyHtml?: string;
+  /** Plain-text twin of bodyHtml for the text part. */
+  bodyText?: string;
+  /** Inbox preview text. */
+  preheader?: string;
+}
+
+export type EmailBlock = Block;
+
+export function renderEmail(to: string, subject: string, b: Block, idempotencyKey?: string): Email {
+  return render(to, subject, b, idempotencyKey);
 }
 
 function render(to: string, subject: string, b: Block, idempotencyKey?: string): Email {
@@ -48,7 +60,9 @@ function render(to: string, subject: string, b: Block, idempotencyKey?: string):
   <div style="height:4px;border-radius:4px;background:linear-gradient(90deg,#c0321f,${C.gold},${C.green})"></div>
   <p style="margin:24px 0 8px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${C.green}">${esc(site.name)}</p>
   <h1 style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:30px;line-height:1.2;color:${C.ink}">${esc(b.heading)}</h1>
+  ${b.preheader ? `<div style="display:none;max-height:0;overflow:hidden">${esc(b.preheader)}</div>` : ""}
   ${b.paragraphs.map(p).join("")}
+  ${b.bodyHtml ? `<div style="font-size:16px;line-height:1.6;color:${C.body}">${b.bodyHtml}</div>` : ""}
   ${facts}
   ${b.code ? `<p style="margin:4px 0 24px;font-family:Menlo,Consolas,monospace;font-size:30px;letter-spacing:8px;color:${C.ink}">${esc(b.code)}</p>` : ""}
   ${cta}
@@ -63,6 +77,7 @@ function render(to: string, subject: string, b: Block, idempotencyKey?: string):
     b.heading,
     "",
     b.paragraphs.join("\n\n"),
+    ...(b.bodyText ? ["", b.bodyText] : []),
     ...(b.facts?.length ? ["", ...b.facts.map(([k, v]) => `${k}: ${v}`)] : []),
     ...(b.code ? ["", `Your code: ${b.code}`] : []),
     ...(b.cta ? ["", `${b.cta.label}: ${b.cta.href}`] : []),
@@ -238,4 +253,40 @@ export const accountEmails = {
       unsubscribe: o.unsubscribe,
     }, `nudge-${o.key}`);
   },
+};
+
+/** Volunteer and event emails. */
+export const opsEmails = {
+  volunteerReceived: ({ to, name }: { to: string; name: string }) =>
+    render(to, "We’ve received your volunteer application", {
+      heading: "Thank you for offering your time.",
+      paragraphs: [
+        hello(name),
+        "We’ve received your application to volunteer with the foundation. Our team reviews every application personally and will contact you about suitable opportunities.",
+        "If anything changes in the meantime, just reply to this email.",
+      ],
+    }),
+  volunteerApproved: ({ to, name, program }: { to: string; name: string; program?: string | null }) =>
+    render(to, "Welcome to the volunteer team", {
+      heading: "Welcome aboard.",
+      paragraphs: [
+        hello(name),
+        program
+          ? `Your volunteer application has been approved, and you’ll be working with our ${program} programme. We’ll be in touch shortly with next steps.`
+          : "Your volunteer application has been approved. We’ll be in touch shortly with next steps and the first activities you can join.",
+      ],
+    }),
+  eventRegistered: ({ to, name, event, when, where, guests, url }: { to: string; name: string; event: string; when: string; where: string; guests: number; url: string }) =>
+    render(to, `You’re registered: ${event}`, {
+      heading: "You’re on the list.",
+      paragraphs: [hello(name), `Thank you for registering for ${event}. We look forward to seeing you.`],
+      facts: [
+        ["Event", event],
+        ["When", when],
+        ["Where", where],
+        ["People", String(guests)],
+      ],
+      cta: { label: "Event details", href: url },
+      footnote: "Can’t make it any more? Reply to this email so we can offer your place to someone else.",
+    }),
 };

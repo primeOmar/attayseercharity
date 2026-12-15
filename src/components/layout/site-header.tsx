@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { cn } from "@/lib/utils";
-import { mainNav, secondaryNav, site } from "@/content/site";
 import { routes, type RouteEntry } from "@/content/routes";
 import { images } from "@/content/images";
 import type { ImageAsset } from "@/types/content";
@@ -20,7 +19,18 @@ const ease = [0.16, 1, 0.3, 1] as const;
 const routeImages = new Map((Object.values(routes) as RouteEntry[]).map((r) => [r.path, r.image]));
 const previewFor = (href: string): ImageAsset => routeImages.get(href) ?? images.heroSmile;
 
-export function SiteHeader() {
+export interface HeaderData {
+  name: string;
+  main: { label: string; href: string; description?: string }[];
+  secondary: { label: string; href: string }[];
+  cta: { label: string; href: string };
+  email: string;
+  address: string;
+  logo: ImageAsset | null;
+}
+
+/** topBar: optional announcement bar, shown above the header until the page scrolls. */
+export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactNode }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -85,6 +95,7 @@ export function SiteHeader() {
             : "border-b border-transparent",
         )}
       >
+        {topBar && !scrolled && !open && topBar}
         {/* Shrinks once the page scrolls; the bar also turns frosted (backdrop blur) above. */}
         <div
           className={cn(
@@ -94,9 +105,10 @@ export function SiteHeader() {
         >
           {/* The wordmark can't wrap, so it must never be squeezed: below 2xl it
               only shares the row with the Donate + Menu buttons, which always fit. */}
-          <Link href="/" aria-label={`${site.name} — home`} className="relative z-10 min-w-0 shrink 2xl:shrink-0">
+          <Link href="/" aria-label={`${data.name} — home`} className="relative z-10 min-w-0 shrink 2xl:shrink-0">
             <Logo
               priority
+              emblem={data.logo}
               tone={light ? "dark" : "light"}
               className={cn("origin-left transition-transform duration-500 ease-out-expo", scrolled && "scale-90")}
             />
@@ -112,7 +124,7 @@ export function SiteHeader() {
               }}
               onPointerLeave={() => setPreview(null)}
             >
-              {mainNav.map((item) => {
+              {data.main.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <li key={item.href}>
@@ -157,9 +169,11 @@ export function SiteHeader() {
           </nav>
 
           <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-3">
-            <ButtonLink href="/donate" size="sm" magnetic className="gap-2 px-4 sm:gap-3 sm:px-5 [&>svg]:hidden sm:[&>svg]:block">
-              Donate<span className="hidden sm:inline"> now</span>
-            </ButtonLink>
+            {data.cta.href && (
+              <ButtonLink href={data.cta.href} size="sm" magnetic className="gap-2 px-4 sm:gap-3 sm:px-5 [&>svg]:hidden sm:[&>svg]:block">
+                {data.cta.label || "Donate"}
+              </ButtonLink>
+            )}
             <MenuButton open={open} light={light} onToggle={() => setOpen((o) => !o)} />
           </div>
         </div>
@@ -187,7 +201,7 @@ export function SiteHeader() {
         </AnimatePresence>
       </motion.div>
 
-      <AnimatePresence>{open && <MenuOverlay onClose={close} pathname={pathname} />}</AnimatePresence>
+      <AnimatePresence>{open && <MenuOverlay onClose={close} pathname={pathname} data={data} />}</AnimatePresence>
     </>
   );
 }
@@ -230,7 +244,7 @@ function MenuButton({ open, light, onToggle }: { open: boolean; light: boolean; 
   );
 }
 
-function MenuOverlay({ onClose, pathname }: { onClose: () => void; pathname: string }) {
+function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathname: string; data: HeaderData }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -260,7 +274,12 @@ function MenuOverlay({ onClose, pathname }: { onClose: () => void; pathname: str
     };
   }, [onClose]);
 
-  const links = [...mainNav, { label: "Donate", href: "/donate", description: "Ways to support our work" }];
+  const links = [
+    ...data.main,
+    ...(data.cta.href && !data.main.some((m) => m.href === data.cta.href)
+      ? [{ label: data.cta.label || "Donate", href: data.cta.href, description: "Ways to support our work" }]
+      : []),
+  ];
 
   return (
     <motion.div
@@ -311,7 +330,7 @@ function MenuOverlay({ onClose, pathname }: { onClose: () => void; pathname: str
           className="flex flex-col gap-10 lg:col-span-4 lg:pt-4"
         >
           <ul className="space-y-3">
-            {secondaryNav.map((item) => (
+            {data.secondary.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} onClick={onClose} className="text-lg text-ivory-100 hover:text-gold-400">
                   {item.label}
@@ -322,11 +341,11 @@ function MenuOverlay({ onClose, pathname }: { onClose: () => void; pathname: str
           <div className="space-y-1 text-sm text-ink-300">
             <p className="eyebrow mb-3 text-ink-400">Contact</p>
             <p>
-              <a href={`mailto:${site.contact.email}`} className="[overflow-wrap:anywhere] hover:text-gold-400">
-                {site.contact.email}
+              <a href={`mailto:${data.email}`} className="[overflow-wrap:anywhere] hover:text-gold-400">
+                {data.email}
               </a>
             </p>
-            <p>{site.contact.address}</p>
+            <p className="whitespace-pre-line">{data.address}</p>
           </div>
         </motion.aside>
       </div>

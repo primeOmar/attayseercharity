@@ -1,9 +1,9 @@
 import { Photo } from "@/components/ui/photo";
-import { volunteer } from "@/content/home";
+import type { VolunteerContent } from "@/lib/content/home-schema";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, SplitLines } from "@/components/ui/primitives";
 
-export function VolunteerSection() {
+export function VolunteerSection({ content: volunteer }: { content: VolunteerContent }) {
   return (
     <section aria-labelledby="volunteer-title" data-surface="dark" className="relative overflow-hidden bg-green-700 bg-[radial-gradient(90%_80%_at_8%_10%,#299725_0%,#0c5814_55%,#074b0f_100%)] py-[var(--spacing-section)]">
       {/* Oversized outline word — quiet texture, decorative only */}
@@ -49,9 +49,11 @@ export function VolunteerSection() {
           </ul>
 
           <div data-reveal className="mt-12 flex flex-wrap gap-3">
-            <ButtonLink href="/volunteer" size="lg">
-              Become a volunteer
-            </ButtonLink>
+            {volunteer.cta?.href && (
+              <ButtonLink href={volunteer.cta.href} size="lg">
+                {volunteer.cta.label || "Become a volunteer"}
+              </ButtonLink>
+            )}
             <ButtonLink href="/contact" variant="outline" size="lg" arrow={false}>
               Talk to our team
             </ButtonLink>

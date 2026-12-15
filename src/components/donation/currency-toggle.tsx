@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils";
 const labels: Partial<Record<CurrencyCode, string>> = { KES: "KSh", USD: "USD" };
 
 /** KSh / USD segmented control (native radios, so it posts `currency` without JS). */
-export function CurrencyToggle({ value, onChange }: { value: CurrencyCode; onChange: (c: CurrencyCode) => void }) {
-  if (donation.currencies.length < 2) return <input type="hidden" name="currency" value={value} />;
+export function CurrencyToggle({ value, onChange, options = donation.currencies }: { value: CurrencyCode; onChange: (c: CurrencyCode) => void; options?: CurrencyCode[] }) {
+  if (options.length < 2) return <input type="hidden" name="currency" value={value} />;
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">Currency</legend>
       <div className="flex rounded-pill border border-ink-950/15 p-1">
-        {donation.currencies.map((c) => (
+        {options.map((c) => (
           <label
             key={c}
             className={cn(

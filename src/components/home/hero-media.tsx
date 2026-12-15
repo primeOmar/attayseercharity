@@ -26,7 +26,17 @@ const wipe = [0.76, 0, 0.24, 1] as const;
  * Pauses on hover/focus, has a visible pause control (WCAG 2.2.2) and starts
  * paused for reduced-motion users.
  */
-export function HeroMedia({ slides }: { slides: readonly Slide[] }) {
+export function HeroMedia({
+  slides,
+  video,
+  overlay = 0,
+}: {
+  slides: readonly Slide[];
+  /** Optional muted background loop (admin: Homepage → Hero). Reduced motion shows the photo. */
+  video?: { src: string; mime?: string } | null;
+  /** Extra darkening, 0–85 (%). */
+  overlay?: number | null;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
@@ -199,7 +209,24 @@ export function HeroMedia({ slides }: { slides: readonly Slide[] }) {
               </motion.div>
             );
           })}
+          {video?.src && !reduceMotion && mounted && (
+            <video
+              className="absolute inset-0 z-[2] size-full object-cover"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster={slides[0]?.image.src}
+              aria-hidden="true"
+            >
+              <source src={video.src} type={video.mime ?? "video/mp4"} />
+            </video>
+          )}
         </div>
+        {overlay ? (
+          <div aria-hidden="true" className="absolute inset-0 z-[3] bg-ink-950" style={{ opacity: Math.min(85, Math.max(0, overlay)) / 100 }} />
+        ) : null}
         {/* Legibility scrims */}
         {/* Kept light: just enough for the white headline to pass contrast. */}
         <div aria-hidden="true" className="absolute inset-0 z-[3] bg-gradient-to-r from-ink-950/70 via-ink-950/30 to-transparent lg:from-ink-950/80 lg:via-ink-950/45" />

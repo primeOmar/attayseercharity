@@ -1,11 +1,11 @@
 import { Photo } from "@/components/ui/photo";
-import { finalCta } from "@/content/home";
+import type { CtaContent } from "@/lib/content/home-schema";
 import { QuickDonate } from "@/components/donation/quick-donate";
 import { SplitLines } from "@/components/ui/primitives";
 import { LogoMark } from "@/components/ui/logo";
 
 /** Forge "Refuse Ordinary" closing frame, adapted into a conversion moment. */
-export function FinalCta() {
+export function FinalCta({ content: finalCta }: { content: CtaContent }) {
   return (
     <section aria-labelledby="final-cta-title" className="relative isolate overflow-hidden bg-gold-200 bg-[linear-gradient(170deg,#fffaf0_0%,#feef99_55%,#fcd460_100%)] py-[var(--spacing-section)] text-ink-950">
       <Photo

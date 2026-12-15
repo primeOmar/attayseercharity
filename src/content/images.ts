@@ -183,3 +183,6 @@ export const collage: ImageAsset[] = (
   { src: "/images/collage-8.jpg", alt: "", width: 800, height: 533, credit: u("1509099342178-e323b1717dba") },
   ] satisfies ImageAsset[]
 ).map(withBlur);
+
+/** Every bundled photo, for the admin media picker's "Built-in" tab. */
+export const builtInImages: ImageAsset[] = [...Object.values(images), ...collage];
