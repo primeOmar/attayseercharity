@@ -75,7 +75,12 @@ export async function requestSignIn(_prev: LoginState, form: FormData): Promise<
   if (!emailConfigured()) {
     // Local development without email set up: print the link so you can still sign in.
     if (process.env.NODE_ENV !== "production") console.info(`[login] dev sign-in link: ${link}  code: ${email_otp}`);
-    else return { step: "email", email, error: "Sign-in emails are not configured yet." };
+    else {
+      // Names only — never values.
+      const missing = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"].filter((k) => !process.env[k]?.trim());
+      console.error(`[login] email not configured — missing on this deployment: ${missing.join(", ")} (or set RESEND_API_KEY)`);
+      return { step: "email", email, error: "Sign-in emails are not configured yet." };
+    }
   } else {
     const sent = await sendEmail(accountEmails.signIn({ to: email, link, code: email_otp, isNew }));
     if (!sent) return { step: "email", email, error: "We couldn’t send a sign-in email right now. Please try again." };
