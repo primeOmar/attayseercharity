@@ -72,8 +72,6 @@ export async function requestSignIn(_prev: LoginState, form: FormData): Promise<
   const isNew = verification_type === "signup" || !data.user?.last_sign_in_at;
   const link = `${await origin()}/auth/confirm?token_hash=${encodeURIComponent(hashed_token)}&type=${verification_type}&next=${encodeURIComponent(next)}`;
 
-  await admin.from("auth_email_log").insert({ email });
-
   if (!emailConfigured()) {
     // Local development without email set up: print the link so you can still sign in.
     if (process.env.NODE_ENV !== "production") console.info(`[login] dev sign-in link: ${link}  code: ${email_otp}`);
@@ -82,6 +80,11 @@ export async function requestSignIn(_prev: LoginState, form: FormData): Promise<
     const sent = await sendEmail(accountEmails.signIn({ to: email, link, code: email_otp, isNew }));
     if (!sent) return { step: "email", email, error: "We couldn’t send a sign-in email right now. Please try again." };
   }
+
+  // Count towards the throttle only once an email has actually gone out, so a
+  // failed send never shows "we just sent you an email".
+  const { error: logError } = await admin.from("auth_email_log").insert({ email });
+  if (logError) console.error("[login] throttle log failed:", logError.message);
 
   return { step: "code", email, notice: `We sent a sign-in link and code to ${email}.` };
 }
