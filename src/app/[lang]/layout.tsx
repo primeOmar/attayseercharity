@@ -40,6 +40,10 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(settings.favicon ? { icons: { icon: settings.favicon.src, apple: settings.favicon.src } } : {}),
     ...(seo.indexing ? {} : { robots: { index: false, follow: false } }),
     ...(seo.googleVerification ? { verification: { google: seo.googleVerification } } : {}),
+    // The Arabic pages are already a human translation: stop Chrome/Google
+    // from machine-translating them back to English (which kept the RTL
+    // layout but swapped every word). English pages stay translatable.
+    ...(locale === "ar" ? { other: { google: "notranslate" } } : {}),
   };
 }
 
@@ -62,7 +66,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   if (green) brand["--color-green-700"] = green;
 
   return (
-    <html lang={lang} dir={dirOf(lang)} className={`${fontVariables} antialiased`} style={brand as CSSProperties} suppressHydrationWarning>
+    <html lang={lang} dir={dirOf(lang)} translate={lang === "ar" ? "no" : undefined} className={`${fontVariables} antialiased`} style={brand as CSSProperties} suppressHydrationWarning>
       {/* Reveal animations switch on only after hydration (see RevealObserver),
           so content is fully visible if JavaScript is slow or unsupported. */}
       <body id="top">
