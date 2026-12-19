@@ -203,6 +203,7 @@ export const DOCUMENTS = {
         fields: [
           { name: "name", label: "Name", type: "text", max: 80, required: true },
           { name: "role", label: "Role", type: "text", max: 80 },
+          { name: "photo", label: "Photo", type: "image", hint: "Portrait, head and shoulders. Shown cropped to 4:5." },
         ],
       },
     ],

@@ -5,6 +5,7 @@ import { site } from "@/content/site";
 import { transparency } from "@/content/home";
 import { PageCta, PageHeader, PageSection } from "@/components/layout/page-shell";
 import { pad2 } from "@/lib/utils";
+import { Photo } from "@/components/ui/photo";
 
 export const generateMetadata = () => builtInMetadata("transparency");
 
@@ -56,9 +57,14 @@ export default async function TransparencyPage() {
       >
         <ul className="divide-y divide-ink-950/10 border-y border-ink-950/10">
           {site.leadership.map((p) => (
-            <li key={p.name} data-reveal className="flex flex-wrap items-baseline justify-between gap-2 py-5">
-              <span className="font-display text-2xl">{p.name}</span>
-              <span className="text-sm font-medium tracking-wide text-green-700 uppercase">{p.role}</span>
+            <li key={p.name} data-reveal className="flex items-center gap-4 py-5 sm:gap-6">
+              <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-ink-950/5 sm:size-16">
+                <Photo image={p.photo} alt="" fill sizes="4rem" className="object-cover object-top" />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span className="font-display text-xl sm:text-2xl">{p.name}</span>
+                <span className="text-sm font-medium tracking-wide text-green-700 uppercase">{p.role}</span>
+              </div>
             </li>
           ))}
         </ul>

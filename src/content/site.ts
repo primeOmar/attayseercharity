@@ -48,9 +48,21 @@ export const site = {
    * Governance page spells two names differently — these spellings are correct.
    */
   leadership: [
-    { name: "Dr. Suleiman Muhammed, PhD", role: "Executive Director" },
-    { name: "Mohammed Hussein Opondoh", role: "Director" },
-    { name: "Seth Onditi Opondoh", role: "Member" },
+    {
+      name: "Dr. Suleiman Muhammed, PhD",
+      role: "Executive Director",
+      photo: { src: "/images/suleiman.jpeg", alt: "Dr. Suleiman Muhammed, PhD", width: 600, height: 600 },
+    },
+    {
+      name: "Mohammed Hussein Opondoh",
+      role: "Director",
+      photo: { src: "/images/mohamed.jpeg", alt: "Mohammed Hussein Opondoh", width: 484, height: 600 },
+    },
+    {
+      name: "Seth Onditi Opondoh",
+      role: "Member",
+      photo: { src: "/images/seth.jpeg", alt: "Seth Onditi Opondoh", width: 358, height: 404 },
+    },
   ],
   isPlaceholder: false,
 } as const;

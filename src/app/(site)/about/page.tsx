@@ -15,7 +15,10 @@ export default async function AboutPage() {
   const route = await getRoute("about");
   const [doc, causes] = await Promise.all([getDocument("about"), getPrograms()]);
   const about = { ...doc, image: doc.image as ImageAsset };
-  const leadership = doc.leadership as { name: string; role: string }[];
+  const leadership = (doc.leadership as { name: string; role: string; photo?: ImageAsset | null }[]).map((p) => ({
+    ...p,
+    photo: leaderPhoto(p),
+  }));
   const legal = [
     { label: "Registered name", value: site.name },
     { label: "Legal structure", value: site.legal.structure },
@@ -105,17 +108,38 @@ export default async function AboutPage() {
         intro="No benefits, shares or profits are distributed to members. The foundation’s resources are used only for activities that serve its objectives."
         tone="sand"
       >
-        <ul className="grid gap-6 sm:grid-cols-3">
+        <ul className="mx-auto grid max-w-sm gap-6 sm:max-w-none sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {leadership.map((p, i) => (
-            <li key={p.name} data-reveal data-reveal-delay={i * 90} className="rounded-photo bg-ivory-50 p-7 shadow-[0_24px_50px_-30px_rgb(11_10_8/0.3)]">
-              <span
-                aria-hidden="true"
-                className="grid size-14 place-items-center rounded-full bg-green-metal font-display text-xl text-ivory-50"
-              >
-                {initials(p.name)}
-              </span>
-              <p className="mt-6 font-display text-2xl leading-tight">{p.name}</p>
-              <p className="mt-1 text-sm font-medium tracking-wide text-green-700 uppercase">{p.role}</p>
+            <li
+              key={p.name}
+              data-reveal
+              data-reveal-delay={i * 90}
+              className="flex flex-col overflow-hidden rounded-photo bg-ivory-50 shadow-[0_24px_50px_-30px_rgb(11_10_8/0.3)]"
+            >
+              {p.photo ? (
+                <div className="relative isolate aspect-[4/5] overflow-hidden bg-ink-950/5">
+                  <Photo
+                    image={p.photo}
+                    alt={p.photo.alt || p.name}
+                    fill
+                    sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 24rem"
+                    className="object-cover object-top"
+                  />
+                </div>
+              ) : (
+                <div className="px-7 pt-7">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-14 place-items-center rounded-full bg-green-metal font-display text-xl text-ivory-50"
+                  >
+                    {initials(p.name)}
+                  </span>
+                </div>
+              )}
+              <div className="p-6 sm:p-7">
+                <p className="font-display text-2xl leading-tight">{p.name}</p>
+                <p className="mt-1 text-sm font-medium tracking-wide text-green-700 uppercase">{p.role}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -144,6 +168,12 @@ export default async function AboutPage() {
       <PageCta />
     </>
   );
+}
+
+/** The CMS photo if set, otherwise the built-in photo for the same person. */
+function leaderPhoto(p: { name: string; photo?: ImageAsset | null }): ImageAsset | undefined {
+  if (p.photo && typeof p.photo === "object" && "src" in p.photo) return p.photo;
+  return site.leadership.find((l) => l.name === p.name)?.photo;
 }
 
 function initials(name: string) {
