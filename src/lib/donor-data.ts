@@ -1,7 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { getCampaigns } from "@/lib/campaigns";
-import { causes } from "@/content/home";
+import { builtIn } from "@/content/localized";
+import { dictionaries } from "@/i18n/dictionaries";
+import { defaultLocale, intlLocale, type Locale } from "@/i18n/config";
 import { donorSubscriptions, donorTransactions, fromSubunit, txMeta, type DonorTransaction } from "@/lib/paystack";
 import { formatCurrency } from "@/lib/utils";
 import type { CurrencyCode } from "@/types/content";
@@ -31,7 +33,8 @@ export interface GivingSummary {
 
 const money = (amount: number, currency: string) => formatCurrency(amount, currency as CurrencyCode);
 
-async function toGift(t: DonorTransaction, titles: Map<string, string>): Promise<Gift> {
+async function toGift(t: DonorTransaction, titles: Map<string, string>, locale: Locale): Promise<Gift> {
+  const words = dictionaries[locale].account.list;
   const m = txMeta(t.metadata);
   const amount = fromSubunit(t.amount);
   const charged = money(amount, t.currency);
@@ -43,12 +46,12 @@ async function toGift(t: DonorTransaction, titles: Map<string, string>): Promise
     amount,
     currency: t.currency as CurrencyCode,
     amountLabel:
-      m.pledged_currency === "USD" && m.pledged_amount ? `${money(m.pledged_amount, "USD")} (charged as ${charged})` : charged,
-    designation: titles.get(slug) ?? "Where it’s needed most",
+      m.pledged_currency === "USD" && m.pledged_amount ? words.chargedAs(money(m.pledged_amount, "USD"), charged) : charged,
+    designation: titles.get(slug) ?? words.general,
     designationSlug: slug,
     kind: m.frequency === "monthly" || hasPlan ? "Monthly" : "One-time",
     status: t.status === "success" ? "Completed" : t.status === "reversed" ? "Refunded" : "Processing",
-    channel: t.channel === "mobile_money" ? "M-Pesa" : t.channel === "card" ? "Card" : t.channel,
+    channel: t.channel === "mobile_money" ? "M-Pesa" : t.channel === "card" ? words.card : t.channel,
   };
 }
 
@@ -59,14 +62,14 @@ function sum(gifts: Gift[]) {
 }
 
 /** Everything the panel shows about a donor's giving. Deduped per request. */
-export const getGivingSummary = cache(async (email: string): Promise<GivingSummary> => {
-  const [txs, campaigns] = await Promise.all([donorTransactions(email), getCampaigns()]);
+export const getGivingSummary = cache(async (email: string, locale: Locale = defaultLocale): Promise<GivingSummary> => {
+  const [txs, campaigns] = await Promise.all([donorTransactions(email), getCampaigns(locale)]);
   const titles = new Map<string, string>([
-    ["general", "Where it’s needed most"],
-    ...causes.map((c) => [c.slug, c.title] as [string, string]),
+    ["general", dictionaries[locale].account.list.general],
+    ...builtIn(locale).causes.map((c) => [c.slug, c.title] as [string, string]),
     ...campaigns.map((c) => [c.slug, c.title] as [string, string]),
   ]);
-  const gifts = await Promise.all(txs.map((t) => toGift(t, titles)));
+  const gifts = await Promise.all(txs.map((t) => toGift(t, titles, locale)));
   const completed = gifts.filter((g) => g.status === "Completed");
   const year = new Date().getFullYear();
   return {
@@ -94,5 +97,5 @@ export const getMonthlyGifts = cache(async (email: string) => {
 export const formatTotals = (t: { currency: CurrencyCode; amount: number }[]) =>
   t.length ? t.map((x) => money(x.amount, x.currency)).join(" + ") : money(0, "KES");
 
-export const formatDay = (iso: string | null | undefined) =>
-  iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date(iso)) : "—";
+export const formatDay = (iso: string | null | undefined, locale: Locale = defaultLocale) =>
+  iso ? new Intl.DateTimeFormat(intlLocale[locale], { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" }).format(new Date(iso)) : "—";

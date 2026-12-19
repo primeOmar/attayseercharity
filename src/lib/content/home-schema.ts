@@ -12,6 +12,7 @@ import {
   transparency,
   volunteer,
 } from "@/content/home";
+import * as ar from "@/content/ar";
 import type { ImageAsset } from "@/types/content";
 import type { Field, LinkValue } from "./fields";
 
@@ -86,8 +87,8 @@ export const SECTION_TYPES = {
         fields: [
           { name: "label", label: "Label", type: "text", max: 80, required: true },
           { name: "value", label: "Number", type: "number", min: 0, required: true },
-          { name: "prefix", label: "Before the number", type: "text", max: 6 },
-          { name: "suffix", label: "After the number", type: "text", max: 6 },
+          { name: "prefix", label: "Before the number", type: "text", max: 6, i18n: false },
+          { name: "suffix", label: "After the number", type: "text", max: 6, i18n: false },
         ],
       },
     ],
@@ -369,6 +370,76 @@ export const SECTION_DEFAULTS: { [K in SectionType]: Record<string, unknown> } =
   newsletter: { eyebrow: "Stay informed", title: "News from the field, a few times a year.", body: "No spam — only verified updates on our programmes." },
   cta: { eyebrow: finalCta.eyebrow, title: [...finalCta.title], body: finalCta.body, image: finalCta.image } satisfies CtaContent,
   banner: { eyebrow: "", title: "New section", body: "", image: null, cta: { label: "", href: "" }, tone: "light" } satisfies BannerContent,
+};
+
+/**
+ * Built-in Arabic for each section's words (content/ar.ts). Applied on the
+ * Arabic homepage wherever the English is still the built-in text.
+ */
+export const SECTION_AR_DEFAULTS: { [K in SectionType]?: Record<string, unknown> } = {
+  hero: {
+    eyebrow: ar.hero.eyebrow,
+    title: [...ar.hero.title],
+    lede: ar.hero.lede,
+    primaryCta: "تبرّع الآن",
+    secondaryCta: "اكتشف أثرنا",
+    slides: ar.hero.slides.map((sl) => ({ label: sl.label, caption: sl.caption })),
+  },
+  mission: { eyebrow: ar.mission.eyebrow, headline: [...ar.mission.headline], statement: ar.mission.statement },
+  impact: {
+    eyebrow: "أثرنا",
+    title: ["التزامٌ تحوّل", "إلى عمل مجتمعي."],
+    body: "أرقام من أنشطتنا المُبلَّغ عنها في عام 2026 — في نيفاشا ومقاطعة ناكورو وخارجهما — نُفّذت مع شركاء من بينهم مبادرة سولي.",
+    stats: ar.impactStats.map((st) => ({ label: st.label })),
+  },
+  campaigns: {
+    eyebrow: "مبادرات قادمة",
+    title: ["ما نخطّط له", "في المرحلة القادمة."],
+    ctaTitle: "كل مبادرة تبدأ بحوار.",
+    ctaBody: "تواصل معنا بشأن الاحتياجات الحالية وترتيبات الدعم المعتمدة.",
+  },
+  programmes: {
+    eyebrow: "برامجنا",
+    title: ["خمس أولويات.", "ومجتمع واحد."],
+    body: "أولويات تنموية بنهج واحد: احتياجات المجتمع أولاً، والاستخدام المسؤول للموارد، والمشاركة الشاملة، والنتائج المستدامة.",
+  },
+  stories: { eyebrow: "الأنشطة والأثر", title: ["أعمالنا الأخيرة", "في الميدان."] },
+  process: { steps: ar.donationProcess.map((st) => ({ title: st.title, description: st.description })) },
+  testimonials: { eyebrow: "بكلماتهم", title: ["أصوات من", "مجتمعنا."] },
+  partners: { eyebrow: "الشركاء والرعاة", title: "نعمل معاً من أجل تغيير دائم." },
+  volunteer: {
+    eyebrow: ar.volunteer.eyebrow,
+    title: [...ar.volunteer.title],
+    body: ar.volunteer.body,
+    roles: [...ar.volunteer.roles],
+    cta: "انضم متطوعاً",
+  },
+  transparency: {
+    eyebrow: ar.transparency.eyebrow,
+    title: ar.transparency.title,
+    body: ar.transparency.body,
+    commitments: ar.transparency.commitments.map((c) => ({ ...c })),
+    reports: ar.transparency.reports.map((r) => ({ title: r.title, period: r.period })),
+  },
+  newsletter: { eyebrow: "ابقَ على اطلاع", title: "أخبار من الميدان، بضع مرات في السنة.", body: "بلا رسائل مزعجة — فقط تحديثات موثّقة عن برامجنا." },
+  cta: { eyebrow: ar.finalCta.eyebrow, title: [...ar.finalCta.title], body: ar.finalCta.body },
+};
+
+/** Arabic names of the default sections (side rail). */
+export const SECTION_AR_LABELS: Record<string, string> = {
+  Welcome: "الترحيب",
+  Mission: "الرسالة",
+  Impact: "الأثر",
+  Initiatives: "المبادرات",
+  Programmes: "البرامج",
+  Stories: "القصص",
+  "How it works": "كيف نعمل",
+  Testimonials: "الشهادات",
+  Partners: "الشركاء",
+  Volunteer: "التطوع",
+  Transparency: "الشفافية",
+  Newsletter: "النشرة البريدية",
+  Give: "تبرّع",
 };
 
 /** The original homepage, in order. New section types start hidden. */

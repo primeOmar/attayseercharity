@@ -4,9 +4,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, SampleBadge, SplitLines } from "@/components/ui/primitives";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
 import { HorizontalItem, HorizontalScroll } from "./horizontal-scroll";
+import { getDictionary } from "@/i18n/server";
 
 export async function FeaturedCampaigns({ content }: { content: CampaignsContent }) {
-  const featured = (await getCampaigns()).filter((c) => c.featured);
+  const [all, t] = await Promise.all([getCampaigns(), getDictionary()]);
+  const featured = all.filter((c) => c.featured);
   const unverified = featured.some((c) => !c.verified);
 
   return (
@@ -18,16 +20,16 @@ export async function FeaturedCampaigns({ content }: { content: CampaignsContent
             <SplitLines lines={content.title} italicLast accent="green" />
           </h2>
         </div>
-        <div data-reveal className="flex flex-col items-start gap-5 lg:col-span-5 lg:items-end lg:text-right">
-          {unverified && <SampleBadge tone="light">Sample campaigns — figures for illustration only</SampleBadge>}
+        <div data-reveal className="flex flex-col items-start gap-5 lg:col-span-5 lg:items-end lg:text-end">
+          {unverified && <SampleBadge tone="light">{t.home.campaigns.sample}</SampleBadge>}
           <ButtonLink href="/campaigns" variant="ghost-dark" size="sm">
-            All initiatives
+            {t.home.campaigns.all}
           </ButtonLink>
         </div>
       </div>
 
       {/* overflow-x-clip (not hidden) on the section keeps the pinned track sticky. */}
-      <HorizontalScroll label={content.eyebrow || "Initiatives"}>
+      <HorizontalScroll label={content.eyebrow || t.home.campaigns.region}>
         {featured.map((campaign, i) => (
           <HorizontalItem key={campaign.slug}>
             <div data-reveal data-reveal-delay={i * 100} className="h-full">
@@ -37,7 +39,7 @@ export async function FeaturedCampaigns({ content }: { content: CampaignsContent
         ))}
         <HorizontalItem className="lg:w-[min(30vw,26rem)]">
           <div className="flex h-full flex-col justify-between rounded-photo bg-green-deep p-8 text-ivory-50 sm:p-10" data-surface="dark">
-            <p className="eyebrow text-gold-400">Get involved</p>
+            <p className="eyebrow text-gold-400">{t.home.campaigns.getInvolved}</p>
             <div>
               <p className="mt-10 font-display text-[clamp(2rem,1.5rem+1.6vw,3rem)] leading-[1.05]">
                 {content.ctaTitle}
@@ -48,10 +50,10 @@ export async function FeaturedCampaigns({ content }: { content: CampaignsContent
             </div>
             <div className="mt-10 flex flex-wrap gap-3">
               <ButtonLink href="/donate" size="sm" magnetic>
-                Support us
+                {t.home.campaigns.support}
               </ButtonLink>
               <ButtonLink href="/campaigns" variant="outline" size="sm" arrow={false}>
-                All initiatives
+                {t.home.campaigns.all}
               </ButtonLink>
             </div>
           </div>

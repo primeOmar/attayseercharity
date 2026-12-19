@@ -5,6 +5,7 @@ import { supabaseConfigured } from "@/lib/supabase/env";
 import { listTransactions, txMeta, type PaystackTx } from "@/lib/paystack";
 import { redactEmails } from "@/lib/redact";
 import { PROJECTS_TAG } from "@/lib/campaigns";
+import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 
 /**
  * The `donations` table is a verified copy of Paystack's records. Rows are
@@ -127,4 +128,25 @@ export async function reconcile({ from, to, maxPages = 10 }: { from?: string; to
     if (txs.length < 100) break;
   }
   return { checked, saved };
+}
+
+/**
+ * The language a donor gave in (stored as metadata.locale at checkout), for
+ * emails that Paystack triggers without our metadata (subscriptions, reminders).
+ */
+export async function donorLocale(email: string | null | undefined): Promise<Locale> {
+  if (!email || !supabaseConfigured()) return defaultLocale;
+  try {
+    const { data } = await createSupabaseAdmin()
+      .from("donations")
+      .select("metadata")
+      .eq("email", email.toLowerCase())
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const locale = (data?.metadata as { locale?: unknown } | null)?.locale;
+    return isLocale(locale) ? locale : defaultLocale;
+  } catch {
+    return defaultLocale;
+  }
 }

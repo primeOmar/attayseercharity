@@ -10,6 +10,12 @@ import { contentDef, type ContentDef } from "@/lib/content/registry";
 import { isSectionType, SECTION_TYPES, type HomeSection } from "@/lib/content/home-schema";
 import { sanitizeRichText } from "@/lib/content/sanitize";
 import { contentTag } from "@/lib/content/store";
+import { translationDef } from "@/lib/content/translation-defs";
+
+/** A content key's definition, including translations ("about@ar", "home@ar", "entry:…@ar"). */
+async function resolveDef(key: string): Promise<ContentDef | null> {
+  return contentDef(key) ?? (key.includes("@") ? await translationDef(key) : null);
+}
 
 export interface SaveResult {
   ok: boolean;
@@ -58,8 +64,10 @@ function validate(def: ContentDef, input: unknown) {
 
 async function authorize(def: ContentDef, intent: Intent | "discard") {
   const staff = await assertStaff(def.permission);
-  if (intent !== "draft" && !can(staff.role, "content.publish") && !["payments", "automations", "seo", "settings"].includes(def.key)) {
-    // Owners of system documents (payments, automations, SEO, settings) publish their own changes.
+  if (intent !== "draft" && !can(staff.role, "content.publish") && def.permission === "content.edit") {
+    // Content owned by another permission (payments, automations, SEO, settings,
+    // programmes, events, campaigns — and their translations) is published by
+    // whoever may edit it; website copy needs content.publish.
     throw new PermissionError("content.publish");
   }
   return staff;
@@ -67,7 +75,7 @@ async function authorize(def: ContentDef, intent: Intent | "discard") {
 
 /** Save the editor's document as a draft, publish it now, or schedule it. */
 export async function saveContent(key: string, json: string, intent: Intent, scheduleAt?: string | null): Promise<SaveResult> {
-  const def = contentDef(key);
+  const def = await resolveDef(key);
   if (!def) return { ok: false, message: "Unknown content." };
   let staff;
   try {
@@ -130,7 +138,7 @@ export async function saveContent(key: string, json: string, intent: Intent, sch
 
 /** Throw away the draft (back to the live version) and cancel any schedule. */
 export async function discardDraft(key: string): Promise<SaveResult> {
-  const def = contentDef(key);
+  const def = await resolveDef(key);
   if (!def) return { ok: false, message: "Unknown content." };
   const staff = await assertStaff(def.permission);
   const db = createSupabaseAdmin();
@@ -145,7 +153,7 @@ export async function discardDraft(key: string): Promise<SaveResult> {
 
 /** Cancel a pending scheduled publish (the draft is kept). */
 export async function cancelSchedule(key: string): Promise<SaveResult> {
-  const def = contentDef(key);
+  const def = await resolveDef(key);
   if (!def) return { ok: false, message: "Unknown content." };
   const staff = await assertStaff(def.permission);
   const { error } = await createSupabaseAdmin().from("site_content").update({ scheduled_at: null }).eq("key", key);

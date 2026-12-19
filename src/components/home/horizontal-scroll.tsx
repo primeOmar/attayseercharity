@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "re
 import { motion, useScroll, useTransform } from "motion/react";
 import { cn } from "@/lib/utils";
 import { scrollToPosition } from "@/components/layout/smooth-scroll";
+import { useLocale } from "@/i18n/client";
 
 const PINNED_QUERY = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
 
@@ -22,6 +23,8 @@ export function HorizontalScroll({ label, children }: { label: string; children:
   const track = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const [travel, setTravel] = useState(0);
+  // Right-to-left: the track starts at the right edge and slides rightwards.
+  const rtl = useLocale() === "ar";
 
   useEffect(() => {
     const mq = window.matchMedia(PINNED_QUERY);
@@ -45,13 +48,16 @@ export function HorizontalScroll({ label, children }: { label: string; children:
   }, [pinned]);
 
   const { scrollYProgress } = useScroll({ target: outer, offset: ["start start", "end end"] });
-  const x = useTransform(scrollYProgress, (p) => -p * travel);
+  const x = useTransform(scrollYProgress, (p) => (rtl ? 1 : -1) * p * travel);
 
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
     if (!pinned || !outer.current || !track.current || travel === 0) return;
     const item = (e.target as HTMLElement).closest<HTMLElement>("[data-hitem]");
     if (!item) return;
-    const target = Math.min(travel, Math.max(0, item.offsetLeft - track.current.offsetLeft - 32));
+    const t = track.current;
+    // Distance of the item from the track's reading edge (layout positions, unaffected by the transform).
+    const fromStart = rtl ? t.offsetLeft + t.offsetWidth - (item.offsetLeft + item.offsetWidth) : item.offsetLeft - t.offsetLeft;
+    const target = Math.min(travel, Math.max(0, fromStart - 32));
     const top = outer.current.getBoundingClientRect().top + window.scrollY + target;
     scrollToPosition(top);
   };
@@ -75,7 +81,7 @@ export function HorizontalScroll({ label, children }: { label: string; children:
           className={cn(
             "flex flex-col gap-6 px-[var(--spacing-gutter)] lg:w-max lg:flex-row lg:items-stretch",
             // Align the first item with the site container on wide screens.
-            "lg:pl-[max(var(--spacing-gutter),calc((100vw-var(--container-site))/2+var(--spacing-gutter)))]",
+            "lg:ps-[max(var(--spacing-gutter),calc((100vw-var(--container-site))/2+var(--spacing-gutter)))]",
             pinned && "will-change-transform",
           )}
         >

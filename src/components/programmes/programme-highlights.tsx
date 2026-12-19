@@ -1,10 +1,12 @@
 import { CalendarClock, CheckCircle2 } from "lucide-react";
 import type { Cause } from "@/types/content";
 import { cn } from "@/lib/utils";
+import { getDictionary } from "@/i18n/server";
 
 /** Reported / upcoming work under a programme. */
-export function ProgrammeHighlights({ cause, tone = "light" }: { cause: Cause; tone?: "light" | "dark" }) {
+export async function ProgrammeHighlights({ cause, tone = "light" }: { cause: Cause; tone?: "light" | "dark" }) {
   if (!cause.highlights?.length) return null;
+  const t = await getDictionary();
   return (
     <ul className="space-y-3">
       {cause.highlights.map((h) => {
@@ -16,7 +18,7 @@ export function ProgrammeHighlights({ cause, tone = "light" }: { cause: Cause; t
               className={cn("mt-0.5 size-5 shrink-0", h.kind === "reported" ? "text-green-600" : "text-gold-700")}
             />
             <span className={cn("leading-relaxed", tone === "dark" ? "text-ivory-100/85" : "text-ink-700")}>
-              <span className="sr-only">{h.kind === "reported" ? "Reported: " : "Upcoming: "}</span>
+              <span className="sr-only">{h.kind === "reported" ? t.programmes.reported : t.programmes.upcoming}</span>
               {h.text}
             </span>
           </li>

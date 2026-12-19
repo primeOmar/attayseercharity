@@ -7,6 +7,7 @@ import { donation } from "@/content/site";
 import { cn, formatCurrency } from "@/lib/utils";
 import { CurrencyToggle } from "./currency-toggle";
 import { rememberCurrency, useVisitorCurrency } from "./use-visitor-currency";
+import { useLocalizeHref, useT } from "@/i18n/client";
 
 /**
  * Quick donation selector.
@@ -15,6 +16,8 @@ import { rememberCurrency, useVisitorCurrency } from "./use-visitor-currency";
  */
 export function QuickDonate() {
   const uid = useId();
+  const t = useT().quickDonate;
+  const localize = useLocalizeHref();
   const [frequency, setFrequency] = useState<DonationFrequency>("one-time");
   const [currency, setCurrency] = useState<CurrencyCode>(donation.defaultCurrency);
   const presets = donation.presets[currency];
@@ -34,9 +37,9 @@ export function QuickDonate() {
 
   return (
     <form
-      action="/donate#give"
+      action={localize("/donate#give")}
       method="get"
-      className="w-full max-w-xl min-w-0 rounded-lg border border-ink-950/10 bg-white p-5 text-left shadow-[0_40px_80px_-40px_rgb(11_10_8/0.45)] sm:p-8"
+      className="w-full max-w-xl min-w-0 rounded-lg border border-ink-950/10 bg-white p-5 text-start shadow-[0_40px_80px_-40px_rgb(11_10_8/0.45)] sm:p-8"
       onSubmit={(e) => {
         if (!valid) e.preventDefault();
       }}
@@ -45,7 +48,7 @@ export function QuickDonate() {
         {/* Frequency */}
         {/* min-w-0: fieldsets default to min-inline-size: min-content and won’t shrink. */}
         <fieldset className="min-w-0">
-          <legend className="sr-only">Donation frequency</legend>
+          <legend className="sr-only">{t.frequency}</legend>
           <div className="flex rounded-pill border border-ink-950/15 p-1">
             {(["one-time", "monthly"] as const).map((f) => (
               <label
@@ -63,7 +66,7 @@ export function QuickDonate() {
                   onChange={() => setFrequency(f)}
                   className="sr-only"
                 />
-                {f === "one-time" ? "One-time" : "Monthly"}
+                {f === "one-time" ? t.oneTime : t.monthly}
               </label>
             ))}
           </div>
@@ -80,7 +83,7 @@ export function QuickDonate() {
 
       {/* Amounts */}
       <fieldset className="mt-6 min-w-0">
-        <legend className="mb-3 text-sm text-ink-700">Choose an amount</legend>
+        <legend className="mb-3 text-sm text-ink-700">{t.choose}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {presets.map((p) => {
             const checked = !custom && amount === String(p);
@@ -112,7 +115,7 @@ export function QuickDonate() {
         </div>
 
         <label htmlFor={`${uid}-custom`} className="mt-3 flex h-14 min-w-0 items-center gap-3 rounded-md border border-ink-950/15 px-4 focus-within:border-green-700">
-          <span className="text-sm text-ink-700">Other</span>
+          <span className="text-sm text-ink-700">{t.other}</span>
           <span className="text-sm text-ink-500">{currency}</span>
           <input
             id={`${uid}-custom`}
@@ -121,7 +124,7 @@ export function QuickDonate() {
             inputMode="numeric"
             min={1}
             step="any"
-            placeholder="Enter amount"
+            placeholder={t.enter}
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             // w-0 + flex-1: number inputs have a ~20ch intrinsic width that would
@@ -138,17 +141,17 @@ export function QuickDonate() {
       >
         {valid ? (
           <>
-            Continue with {formatCurrency(effective, currency)}
-            {frequency === "monthly" && " / month"}
+            {t.continueWith(formatCurrency(effective, currency))}
+            {frequency === "monthly" && t.perMonth}
           </>
         ) : (
-          "Enter an amount"
+          t.enterAmount
         )}
         <ArrowUpRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </button>
       <p className="mt-4 flex items-center justify-center gap-2 text-xs text-ink-500">
         <Lock aria-hidden="true" className="size-3.5" />
-        No payment is taken here — you’ll review and pay securely on the next step.
+        {t.noPayment}
       </p>
     </form>
   );

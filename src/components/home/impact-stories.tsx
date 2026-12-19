@@ -1,15 +1,17 @@
 import { Photo } from "@/components/ui/photo";
-import Link from "next/link";
+import { Link } from "@/i18n/link";
 import { ArrowUpRight, CalendarDays, Clock } from "lucide-react";
 import type { StoriesContent } from "@/lib/content/home-schema";
 import type { Story } from "@/types/content";
 import { Eyebrow, SampleBadge, SplitLines } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
+import { getDictionary } from "@/i18n/server";
 
 /** CMS articles have their own page; the original stories point at the impact report. */
 const storyHref = (s: Story & { body?: string }) => (s.body ? `/news/${s.slug}` : `/impact#${s.slug}`);
 
-export function ImpactStories({ content, stories: all }: { content: StoriesContent; stories: (Story & { body?: string })[] }) {
+export async function ImpactStories({ content, stories: all }: { content: StoriesContent; stories: (Story & { body?: string })[] }) {
+  const t = await getDictionary();
   const stories = all.slice(0, Math.max(1, content.count || 3));
   const [feature, ...rest] = stories;
   if (!feature) return null;
@@ -26,9 +28,9 @@ export function ImpactStories({ content, stories: all }: { content: StoriesConte
             </h2>
           </div>
           <div data-reveal className="flex flex-col items-start gap-5 lg:items-end">
-            {unverified && <SampleBadge tone="light">Illustrative stories — to be replaced with verified reporting</SampleBadge>}
+            {unverified && <SampleBadge tone="light">{t.home.stories.sample}</SampleBadge>}
             <ButtonLink href="/news" variant="ghost-dark" size="sm">
-              All stories
+              {t.home.stories.all}
             </ButtonLink>
           </div>
         </div>
@@ -62,7 +64,7 @@ export function ImpactStories({ content, stories: all }: { content: StoriesConte
                   </>
                 ) : (
                   <>
-                    <Clock aria-hidden="true" className="size-4" /> {feature.readingMinutes} min read
+                    <Clock aria-hidden="true" className="size-4" /> {t.common.minRead(feature.readingMinutes)}
                   </>
                 )}
               </span>
@@ -92,7 +94,7 @@ export function ImpactStories({ content, stories: all }: { content: StoriesConte
                     </h3>
                     <p className="mt-2 hidden text-sm leading-relaxed text-ink-700 sm:block">{story.excerpt}</p>
                     <span className="mt-auto flex items-center gap-2 pt-3 text-sm font-medium text-ink-950">
-                      Read story
+                      {t.home.stories.read}
                       <ArrowUpRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
                   </div>

@@ -31,13 +31,20 @@ export function Logo({
   tone = "light",
   priority = false,
   emblem,
+  words,
 }: {
   className?: string;
   tone?: "light" | "dark";
   priority?: boolean;
   /** Logo uploaded in Website settings (replaces the built-in emblem). */
   emblem?: Emblem;
+  /** Wordmark in the page language (dictionary `logo`). */
+  words?: { mark: string; sub: string };
 }) {
+  const mark = words?.mark ?? site.shortName;
+  const sub = words?.sub ?? "Development Foundation";
+  // Arabic letters must not be letter-spaced or upper-cased (it breaks the joins).
+  const latin = /^[\x00-\x7F]*$/.test(mark);
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-2.5 sm:gap-3", className)}>
       <LogoMark priority={priority} emblem={emblem} className="h-10 sm:h-11" />
@@ -45,19 +52,19 @@ export function Logo({
       <span className="hidden min-w-0 flex-col leading-none whitespace-nowrap min-[360px]:flex">
         <span
           className={cn(
-            "font-display text-[1.15rem] tracking-[0.1em] uppercase sm:text-[1.35rem] sm:tracking-[0.12em]",
+            latin ? "font-display text-[1.15rem] tracking-[0.1em] uppercase sm:text-[1.35rem] sm:tracking-[0.12em]" : "font-display text-[1.3rem] font-bold sm:text-[1.5rem]",
             tone === "light" ? "text-ivory-50" : "text-green-800",
           )}
         >
-          {site.shortName}
+          {mark}
         </span>
         <span
           className={cn(
-            "mt-1 hidden text-[0.6rem] font-semibold tracking-[0.2em] uppercase sm:block",
+            latin ? "mt-1 hidden text-[0.6rem] font-semibold tracking-[0.2em] uppercase sm:block" : "mt-0.5 hidden text-[0.8rem] font-semibold sm:block",
             tone === "light" ? "text-gold-400" : "text-gold-800",
           )}
         >
-          Development Foundation
+          {sub}
         </span>
       </span>
     </span>

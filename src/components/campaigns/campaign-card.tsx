@@ -1,10 +1,11 @@
 import { Photo } from "@/components/ui/photo";
-import Link from "next/link";
+import { Link } from "@/i18n/link";
 import { CalendarDays } from "lucide-react";
 import type { Campaign } from "@/types/content";
-import { causes } from "@/content/home";
 import { cn, formatCurrency, percentOf } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/button";
+import { getPrograms } from "@/lib/content/public";
+import { getDictionary } from "@/i18n/server";
 
 const toneBg = { red: "bg-red-metal", green: "bg-green-metal", gold: "bg-gold-metal" } as const;
 
@@ -19,8 +20,9 @@ export function supportHref(campaign: Campaign) {
   return `/donate?for=${encodeURIComponent(campaign.slug)}#give`;
 }
 
-export function FundingProgress({ campaign, tone = "dark" }: { campaign: Campaign; tone?: "dark" | "light" }) {
+export async function FundingProgress({ campaign, tone = "dark" }: { campaign: Campaign; tone?: "dark" | "light" }) {
   if (!hasFunding(campaign)) return null;
+  const t = await getDictionary();
   const pct = percentOf(campaign.raised, campaign.goal);
   return (
     <div>
@@ -30,14 +32,14 @@ export function FundingProgress({ campaign, tone = "dark" }: { campaign: Campaig
             {formatCurrency(campaign.raised, campaign.currency, true)}
           </span>{" "}
           <span className={tone === "dark" ? "text-ink-300" : "text-ink-500"}>
-            raised of {formatCurrency(campaign.goal, campaign.currency, true)}
+            {t.campaigns.raisedOf(formatCurrency(campaign.goal, campaign.currency, true))}
           </span>
         </p>
         <p className={cn("font-medium tabular-nums", tone === "dark" ? "text-gold-400" : "text-green-700")}>{pct}%</p>
       </div>
       <div
         role="progressbar"
-        aria-label={`${campaign.title} funding progress`}
+        aria-label={t.campaigns.progress(campaign.title)}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
@@ -49,8 +51,9 @@ export function FundingProgress({ campaign, tone = "dark" }: { campaign: Campaig
   );
 }
 
-export function CampaignCard({ campaign, className }: { campaign: Campaign; className?: string }) {
-  const cause = causes.find((c) => c.slug === campaign.causeSlug);
+export async function CampaignCard({ campaign, className }: { campaign: Campaign; className?: string }) {
+  const [programmes, t] = await Promise.all([getPrograms(), getDictionary()]);
+  const cause = programmes.find((c) => c.slug === campaign.causeSlug);
   return (
     <article
       className={cn(
@@ -70,12 +73,12 @@ export function CampaignCard({ campaign, className }: { campaign: Campaign; clas
         <span
           aria-hidden="true"
           className={cn(
-            "absolute inset-y-0 left-0 w-1.5 transition-[width] duration-700 ease-out-expo group-hover:w-4",
+            "absolute inset-y-0 start-0 w-1.5 transition-[width] duration-700 ease-out-expo group-hover:w-4",
             toneBg[cause?.tone ?? "gold"],
           )}
         />
         {cause && (
-          <span className="eyebrow absolute top-4 left-7 rounded-pill bg-white/90 px-3 py-1.5 text-ink-950 backdrop-blur-sm">
+          <span className="eyebrow absolute start-7 top-4 rounded-pill bg-white/90 px-3 py-1.5 text-ink-950 backdrop-blur-sm">
             {cause.title}
           </span>
         )}
@@ -95,7 +98,7 @@ export function CampaignCard({ campaign, className }: { campaign: Campaign; clas
               <p className="flex items-center gap-2 text-sm text-ink-700">
                 <CalendarDays aria-hidden="true" className="size-4 text-green-700" />
                 <span>
-                  <span className="sr-only">Planned for </span>
+                  <span className="sr-only">{t.campaigns.plannedForSr}</span>
                   {campaign.when}
                 </span>
               </p>
@@ -105,9 +108,9 @@ export function CampaignCard({ campaign, className }: { campaign: Campaign; clas
             href={supportHref(campaign)}
             size="sm"
             className="relative z-10 mt-6 w-full"
-            aria-label={`${hasFunding(campaign) ? "Donate to" : "Support"} ${campaign.title}`}
+            aria-label={hasFunding(campaign) ? t.campaigns.donateAria(campaign.title) : t.campaigns.supportAria(campaign.title)}
           >
-            {hasFunding(campaign) ? "Donate" : "Support this initiative"}
+            {hasFunding(campaign) ? t.campaigns.donate : t.campaigns.support}
           </ButtonLink>
         </div>
       </div>

@@ -3,8 +3,10 @@ import type { Cause } from "@/types/content";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, SplitLines } from "@/components/ui/primitives";
 import { StackedCauses } from "./stacked-causes";
+import { getDictionary } from "@/i18n/server";
 
-export function CausesSection({ content, programmes }: { content: HeadingContent; programmes: Cause[] }) {
+export async function CausesSection({ content, programmes }: { content: HeadingContent; programmes: Cause[] }) {
+  const t = await getDictionary();
   const active = programmes;
   return (
     <section aria-labelledby="causes-title" className="bg-ivory-50 py-[var(--spacing-section)] text-ink-950">
@@ -19,7 +21,7 @@ export function CausesSection({ content, programmes }: { content: HeadingContent
           <div data-reveal className="max-w-sm">
             {content.body && <p className="text-ink-700">{content.body}</p>}
             <ButtonLink href="/causes" variant="ghost-dark" size="sm" className="mt-6">
-              All programmes
+              {t.home.programmes.all}
             </ButtonLink>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { NewsletterForm } from "@/components/forms/newsletter-form";
 import type { BannerContent, HeadingContent, NewsletterContent } from "@/lib/content/home-schema";
 import type { Partner, Testimonial } from "@/lib/content/public";
 import { cn } from "@/lib/utils";
+import { getDictionary } from "@/i18n/server";
 
 /** Homepage sections added by the CMS (testimonials, partners, newsletter, free blocks). */
 
@@ -104,7 +105,8 @@ export function NewsletterSection({ content }: { content: NewsletterContent }) {
   );
 }
 
-export function BannerSection({ content }: { content: BannerContent }) {
+export async function BannerSection({ content }: { content: BannerContent }) {
+  const t = await getDictionary();
   const dark = content.tone === "dark";
   return (
     <section
@@ -123,7 +125,7 @@ export function BannerSection({ content }: { content: BannerContent }) {
           <RichText html={content.body} tone={dark ? "dark" : "light"} className="mt-8 max-w-2xl" />
           {content.cta?.href && (
             <ButtonLink href={content.cta.href} variant={dark ? "primary" : "solid-dark"} className="mt-10">
-              {content.cta.label || "Learn more"}
+              {content.cta.label || t.common.learnMore}
             </ButtonLink>
           )}
         </div>

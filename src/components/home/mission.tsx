@@ -1,7 +1,8 @@
 "use client";
 
+import { useT } from "@/i18n/client";
 import { Photo } from "@/components/ui/photo";
-import Link from "next/link";
+import { Link } from "@/i18n/link";
 import { useRef, type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { MissionContent } from "@/lib/content/home-schema";
@@ -120,6 +121,7 @@ export function Mission({ content: mission }: { content: MissionContent }) {
   );
 
   const words = mission.statement.split(" ");
+  const t = useT();
 
   return (
     <section ref={root} id="mission" aria-labelledby="mission-title" className="relative bg-ivory-50 text-ink-950">
@@ -168,7 +170,7 @@ export function Mission({ content: mission }: { content: MissionContent }) {
           <h2 id="mission-title" className="font-display text-display-lg text-ink-950 [text-shadow:0_2px_30px_rgb(251_248_242/0.95)]">
             {mission.headline.map((line, i) => (
               <span key={line} className="line-mask">
-                <span data-stage-line className={cn(i === 1 ? "inline-block pr-[0.08em] italic text-green-metal [text-shadow:none]" : "block")}>
+                <span data-stage-line className={cn(i === 1 ? "inline-block pe-[0.08em] italic text-green-metal [text-shadow:none]" : "block")}>
                   {line}
                 </span>
               </span>
@@ -180,7 +182,7 @@ export function Mission({ content: mission }: { content: MissionContent }) {
       {/* 2 — Statement with scroll-scrubbed brightness */}
       <div className="container-site grid gap-12 pt-16 pb-[var(--spacing-section)] lg:grid-cols-12 lg:pt-24">
         <div className="lg:col-span-3">
-          <p className="eyebrow text-ink-500">What we believe</p>
+          <p className="eyebrow text-ink-500">{t.home.mission.believe}</p>
         </div>
         <div className="lg:col-span-9">
           <p data-statement className="font-display text-display-sm text-ink-950">
@@ -194,7 +196,7 @@ export function Mission({ content: mission }: { content: MissionContent }) {
             href="/about"
             className="group mt-12 inline-flex items-center gap-3 border-b border-ink-950/30 pb-2 text-sm font-medium tracking-wide text-ink-950 transition-colors hover:border-green-700 hover:text-green-700"
           >
-            Read our story
+            {t.home.mission.readStory}
             <ArrowUpRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>

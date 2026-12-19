@@ -2,14 +2,17 @@
 
 import { useActionState, useId, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
-import { subscribeNewsletter, type NewsletterState } from "@/app/(site)/newsletter-actions";
+import { subscribeNewsletter, type NewsletterState } from "@/app/[lang]/(site)/newsletter-actions";
 import { cn } from "@/lib/utils";
+import { useLocale, useT } from "@/i18n/client";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Newsletter opt-in (stored in Supabase). Checked in the browser first, then on the server. */
 export function NewsletterForm({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const id = useId();
+  const t = useT();
+  const locale = useLocale();
   const [state, action, pending] = useActionState<NewsletterState, FormData>(subscribeNewsletter, {});
   const [clientError, setClientError] = useState<string | null>(null);
   const error = clientError ?? state.error;
@@ -19,7 +22,7 @@ export function NewsletterForm({ tone = "dark" }: { tone?: "dark" | "light" }) {
     const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
     if (!EMAIL.test(email)) {
       e.preventDefault();
-      setClientError("Please enter a valid email address.");
+      setClientError(t.newsletter.invalidEmail);
       e.currentTarget.querySelector<HTMLInputElement>("input[type=email]")?.focus();
     }
   };
@@ -28,7 +31,7 @@ export function NewsletterForm({ tone = "dark" }: { tone?: "dark" | "light" }) {
     return (
       <p role="status" className={cn("flex items-start gap-3 text-sm", dark ? "text-ivory-100" : "text-ink-800")}>
         <Check aria-hidden="true" className={cn("mt-0.5 size-4", dark ? "text-gold-400" : "text-green-700")} />
-        <span>Thank you — you’re subscribed. You can unsubscribe from any email.</span>
+        <span>{t.newsletter.success}</span>
       </p>
     );
   }
@@ -36,8 +39,9 @@ export function NewsletterForm({ tone = "dark" }: { tone?: "dark" | "light" }) {
   return (
     <form action={action} onSubmit={onSubmit} noValidate className="w-full">
       <label htmlFor={`${id}-email`} className="sr-only">
-        Email address
+        {t.newsletter.emailLabel}
       </label>
+      <input type="hidden" name="locale" value={locale} />
       {/* Honeypot for bots — hidden from people and assistive tech. */}
       <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       <div
@@ -52,7 +56,7 @@ export function NewsletterForm({ tone = "dark" }: { tone?: "dark" | "light" }) {
           type="email"
           inputMode="email"
           autoComplete="email"
-          placeholder="Your email address"
+          placeholder={t.newsletter.placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={() => clientError && setClientError(null)}
@@ -67,7 +71,7 @@ export function NewsletterForm({ tone = "dark" }: { tone?: "dark" | "light" }) {
           className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-metal text-ink-950 transition-transform hover:scale-105 disabled:opacity-70"
         >
           {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-4" />}
-          <span className="sr-only">Subscribe</span>
+          <span className="sr-only">{t.newsletter.subscribe}</span>
         </button>
       </div>
       {error && (

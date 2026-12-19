@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform }
 import type { ProcessStep } from "@/types/content";
 import { cn, pad2 } from "@/lib/utils";
 import { scrollToPosition } from "@/components/layout/smooth-scroll";
+import { useT } from "@/i18n/client";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 /** Scroll distance per step, in viewport heights. */
@@ -22,10 +23,11 @@ const STEP_VH = 90;
  * Uses CSS `position: sticky` (no pinning JS). Below `lg` it becomes a list.
  */
 export function DonationProcess({ steps }: { steps: ProcessStep[] }) {
+  const t = useT();
   return (
     <section aria-labelledby="process-title" className="bg-ivory-100 text-ink-950">
       <h2 id="process-title" className="sr-only">
-        How your support works
+        {t.home.process.heading}
       </h2>
       <MobileSteps steps={steps} />
       <DesktopJourney steps={steps} />
@@ -36,6 +38,7 @@ export function DonationProcess({ steps }: { steps: ProcessStep[] }) {
 function DesktopJourney({ steps }: { steps: ProcessStep[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const t = useT();
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const railScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
   const zoom = useTransform(scrollYProgress, [0, 1], [1.15, 1]);
@@ -74,11 +77,11 @@ function DesktopJourney({ steps }: { steps: ProcessStep[] }) {
           <div className="col-span-5">
             <p className="eyebrow flex items-center gap-3 text-green-700">
               <span aria-hidden="true" className="h-px w-8 bg-current" />
-              How your support works
+              {t.home.process.heading}
             </p>
 
             <div className="mt-8 flex items-baseline gap-5" aria-hidden="true">
-              <span className="eyebrow text-ink-500">Step</span>
+              <span className="eyebrow text-ink-500">{t.home.process.step}</span>
               <span className="relative block h-[clamp(5rem,8vw,8rem)] overflow-hidden font-display text-[clamp(5rem,8vw,8rem)] leading-none tabular-nums">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
@@ -136,27 +139,27 @@ function DesktopJourney({ steps }: { steps: ProcessStep[] }) {
                   />
                 ))}
               </motion.div>
-              <span className="eyebrow absolute bottom-4 left-4 rounded-pill bg-white/90 px-3 py-1.5 text-ink-950 backdrop-blur-sm">
+              <span className="eyebrow absolute start-4 bottom-4 rounded-pill bg-white/90 px-3 py-1.5 text-ink-950 backdrop-blur-sm">
                 {step.title}
               </span>
             </div>
           </div>
 
           {/* Rail */}
-          <nav aria-label="Donation steps" className="col-span-3 justify-self-end">
-            <ol className="relative flex flex-col gap-9 pl-8">
-              <span aria-hidden="true" className="absolute top-1 bottom-1 left-[5px] w-px bg-ink-950/15" />
+          <nav aria-label={t.home.process.nav} className="col-span-3 justify-self-end">
+            <ol className="relative flex flex-col gap-9 ps-8">
+              <span aria-hidden="true" className="absolute start-[5px] top-1 bottom-1 w-px bg-ink-950/15" />
               <motion.span
                 aria-hidden="true"
                 style={{ scaleY: railScale }}
-                className="absolute top-1 bottom-1 left-[5px] w-px origin-top bg-green-700"
+                className="absolute start-[5px] top-1 bottom-1 w-px origin-top bg-green-700"
               />
               {steps.map((s, i) => (
                 <li key={s.id} className="relative">
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute top-1/2 -left-8 size-[11px] -translate-y-1/2 rounded-full border transition-colors duration-500",
+                      "absolute -start-8 top-1/2 size-[11px] -translate-y-1/2 rounded-full border transition-colors duration-500",
                       i <= active ? "border-green-700 bg-green-700" : "border-ink-950/30 bg-ivory-100",
                     )}
                   />
@@ -165,7 +168,7 @@ function DesktopJourney({ steps }: { steps: ProcessStep[] }) {
                     onClick={() => jumpTo(i)}
                     aria-current={i === active ? "step" : undefined}
                     className={cn(
-                      "flex items-baseline gap-3 text-left transition-colors",
+                      "flex items-baseline gap-3 text-start transition-colors",
                       i === active ? "text-ink-950" : "text-ink-500 hover:text-green-700",
                     )}
                   >
@@ -180,7 +183,7 @@ function DesktopJourney({ steps }: { steps: ProcessStep[] }) {
 
         {/* Screen-reader announcement of the current step */}
         <p className="sr-only" aria-live="polite">
-          Step {active + 1} of {steps.length}: {step.title}
+          {t.home.process.announce(active + 1, steps.length, step.title)}
         </p>
       </div>
     </div>
@@ -188,20 +191,21 @@ function DesktopJourney({ steps }: { steps: ProcessStep[] }) {
 }
 
 function MobileSteps({ steps }: { steps: ProcessStep[] }) {
+  const t = useT();
   return (
     <div className="container-site py-[var(--spacing-section)] lg:hidden">
       <p className="eyebrow flex items-center gap-3 text-green-700">
         <span aria-hidden="true" className="h-px w-8 bg-current" />
-        How your support works
+        {t.home.process.heading}
       </p>
-      <p className="mt-6 font-display text-display-md">{steps.map((s) => s.title).join(" → ")}</p>
+      <p className="mt-6 font-display text-display-md">{steps.map((s) => s.title).join(t.home.process.joiner)}</p>
       <ol className="mt-12 space-y-14">
         {steps.map((s, i) => (
           <li key={s.id} data-reveal>
             <div data-reveal="image" className="relative aspect-[16/10] overflow-hidden rounded-photo">
               <Photo image={s.image} alt={s.image.alt} fill sizes="100vw" className="object-cover" />
             </div>
-            <p className="eyebrow mt-6 text-green-700">Step {pad2(i + 1)}</p>
+            <p className="eyebrow mt-6 text-green-700">{t.home.process.stepN(pad2(i + 1))}</p>
             <h3 className="mt-2 font-display text-4xl">{s.title}</h3>
             <p className="mt-3 leading-relaxed text-ink-700">{s.description}</p>
           </li>

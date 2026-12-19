@@ -41,11 +41,11 @@ export function Eyebrow({
  * Required by project rules: never present sample data as real.
  */
 export function SampleBadge({
-  children = "Sample data — awaiting verified figures",
+  children,
   className,
   tone = "dark",
 }: {
-  children?: ReactNode;
+  children: ReactNode;
   className?: string;
   tone?: "dark" | "light";
 }) {
@@ -90,7 +90,7 @@ export function SplitLines({
             <span
               data-line
               className={cn(
-                accented ? "inline-block pr-[0.08em]" : "block",
+                accented ? "inline-block pe-[0.08em]" : "block",
                 italicLast && last && "italic",
                 accented && (accent === "gold" ? "text-gold-metal" : "text-green-metal"),
                 lineClassName,

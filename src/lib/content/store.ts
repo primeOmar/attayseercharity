@@ -1,11 +1,17 @@
 import "server-only";
+import { withArabicAlts } from "@/content/images-ar";
 import { cacheLife, cacheTag } from "next/cache";
 import { draftMode } from "next/headers";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseConfigured } from "@/lib/supabase/env";
-import { withDefaults } from "./fields";
-import { DOCUMENTS, pageDefaults, pageKey, type BuiltInPageKey, type DocumentKey } from "./documents";
-import { defaultHome, isSectionType, type HomeDoc, type HomeSection } from "./home-schema";
+import { withDefaults, type Doc } from "./fields";
+import { DOCUMENTS, PAGE_FIELDS, pageArDefaults, pageDefaults, pageKey, type BuiltInPageKey, type DocumentDef, type DocumentKey } from "./documents";
+import { applyBuiltInTranslation, applyTranslation, entryTranslationKey, translationKey } from "./translate";
+import { COLLECTIONS } from "./collections";
+import { builtIn } from "@/content/localized";
+import { getLocale } from "@/i18n/server";
+import type { Locale } from "@/i18n/config";
+import { SECTION_AR_DEFAULTS, SECTION_AR_LABELS, SECTION_DEFAULTS, SECTION_TYPES, defaultHome, isSectionType, type HomeDoc, type HomeSection } from "./home-schema";
 import type { CollectionKey } from "./collections";
 
 /**
@@ -70,10 +76,27 @@ export async function readContent(key: string): Promise<Record<string, unknown> 
   }
 }
 
-export async function getDocument<K extends DocumentKey>(key: K) {
-  const def = DOCUMENTS[key];
+/**
+ * A document in the page's language. Arabic = English document, then the
+ * built-in Arabic where the English is unchanged, then the editors' saved
+ * Arabic translation on top (empty fields keep the layer below).
+ * `locale` defaults to the language of the page being rendered.
+ */
+export async function getDocument<K extends DocumentKey>(key: K, locale?: Locale) {
+  const def: DocumentDef = DOCUMENTS[key];
   type D = ReturnType<(typeof DOCUMENTS)[K]["defaults"]>;
-  return withDefaults((await readContent(key)) as Partial<D> | null, def.defaults() as D);
+  const defaults = def.defaults() as D;
+  const doc = withDefaults((await readContent(key)) as Partial<D> | null, defaults);
+  return (await translateDoc(key, def.fields, doc, defaults, def.arDefaults?.(), locale)) as D;
+}
+
+async function translateDoc(key: string, fields: DocumentDef["fields"], doc: Doc, enDefaults: Doc, arDefaults: Doc | undefined, locale?: Locale) {
+  const lang = locale ?? (await getLocale());
+  if (lang === "en") return doc;
+  let out = arDefaults ? applyBuiltInTranslation(fields, doc, enDefaults, arDefaults) : doc;
+  const saved = await readContent(translationKey(key, lang));
+  if (saved) out = applyTranslation(fields, out, saved);
+  return withArabicAlts(out);
 }
 
 export type SiteSettings = Omit<ReturnType<(typeof DOCUMENTS)["settings"]["defaults"]>, "phones" | "logo" | "favicon" | "announcementLink"> & {
@@ -105,15 +128,41 @@ export async function getNavigation(): Promise<Navigation> {
   return (await getDocument("navigation")) as unknown as Navigation;
 }
 
-export async function getHome(): Promise<HomeDoc> {
+export async function getHome(locale?: Locale): Promise<HomeDoc> {
   const raw = await readContent("home");
   const sections = Array.isArray(raw?.sections) ? (raw.sections as HomeSection[]).filter((s) => s && isSectionType(s.type)) : null;
-  return sections?.length ? { sections } : defaultHome();
+  const home = sections?.length ? { sections } : defaultHome();
+  const lang = locale ?? (await getLocale());
+  if (lang === "en") return home;
+
+  // Arabic: built-in Arabic where the English is unchanged, then the editors'
+  // translation (admin → Homepage — Arabic), stored per section id as a
+  // one-item list [{ label, ...content }].
+  const saved = (await readContent(translationKey("home", lang))) as Record<string, unknown> | null;
+  const savedFor = (id: string) => {
+    const item = Array.isArray(saved?.[id]) ? (saved[id] as Record<string, unknown>[])[0] : undefined;
+    if (!item || typeof item !== "object") return undefined;
+    const { label, ...content } = item;
+    return { label: typeof label === "string" ? label : undefined, content };
+  };
+  return withArabicAlts({
+    sections: home.sections.map((s) => {
+      const fields = SECTION_TYPES[s.type].fields as unknown as DocumentDef["fields"];
+      const content = { ...SECTION_DEFAULTS[s.type], ...s.content } as Doc;
+      const builtIn = SECTION_AR_DEFAULTS[s.type];
+      let translated = builtIn ? applyBuiltInTranslation(fields, content, SECTION_DEFAULTS[s.type] as Doc, builtIn as Doc) : content;
+      const tr = savedFor(s.id);
+      if (tr?.content) translated = applyTranslation(fields, translated, tr.content);
+      const label = tr?.label?.trim() || (s.label ? SECTION_AR_LABELS[s.label] : undefined) || s.label;
+      return { ...s, label, content: translated };
+    }),
+  });
 }
 
-export async function getPageMeta(key: BuiltInPageKey) {
+export async function getPageMeta(key: BuiltInPageKey, locale?: Locale) {
   const defaults = pageDefaults(key);
-  return withDefaults((await readContent(pageKey(key))) as Partial<typeof defaults> | null, defaults);
+  const doc = withDefaults((await readContent(pageKey(key))) as Partial<typeof defaults> | null, defaults);
+  return (await translateDoc(pageKey(key), PAGE_FIELDS, doc, defaults, pageArDefaults(key), locale)) as typeof defaults;
 }
 
 // ── Collections ─────────────────────────────────────────────────────────────
@@ -181,5 +230,45 @@ export async function readEntries(collection: CollectionKey): Promise<Entry[] | 
 }
 
 export async function getEntry(collection: CollectionKey, slug: string) {
-  return (await readEntries(collection))?.find((e) => e.slug === slug) ?? null;
+  return (await getEntries(collection))?.find((e) => e.slug === slug) ?? null;
+}
+
+/**
+ * Public entries in the page's language. Arabic: the editors' translation of
+ * each entry (title, fields, SEO words), else — for entries imported from the
+ * original content and not since edited — the built-in Arabic.
+ */
+export async function getEntries(collection: CollectionKey, locale?: Locale): Promise<Entry[] | null> {
+  const rows = await readEntries(collection);
+  const lang = locale ?? (await getLocale());
+  if (!rows || lang === "en") return rows;
+  const def = COLLECTIONS[collection];
+  const fields = def.fields as DocumentDef["fields"];
+  const seed = "seed" in def && def.seed ? { en: def.seed(), tr: def.seed(builtIn(lang)) } : null;
+  return withArabicAlts(await Promise.all(
+    rows.map(async (e) => {
+      let out: Entry = e;
+      const i = seed ? seed.en.findIndex((x) => x.slug === e.slug) : -1;
+      if (seed && i >= 0) {
+        out = {
+          ...out,
+          title: e.title === seed.en[i].title ? seed.tr[i].title : e.title,
+          data: applyBuiltInTranslation(fields, e.data, seed.en[i].data, seed.tr[i].data),
+        };
+      }
+      const tr = await readContent(entryTranslationKey(collection, e.id, lang));
+      if (!tr) return out;
+      const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : "");
+      return {
+        ...out,
+        title: text(tr.title) || out.title,
+        data: applyTranslation(fields, out.data, tr),
+        seo: {
+          ...out.seo,
+          ...(text(tr.seoTitle) ? { title: tr.seoTitle } : {}),
+          ...(text(tr.seoDescription) ? { description: tr.seoDescription } : {}),
+        },
+      };
+    }),
+  ));
 }

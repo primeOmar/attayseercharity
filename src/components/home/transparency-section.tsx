@@ -3,8 +3,10 @@ import type { TransparencyContent } from "@/lib/content/home-schema";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/primitives";
 import { pad2 } from "@/lib/utils";
+import { getDictionary } from "@/i18n/server";
 
-export function TransparencySection({ content: transparency }: { content: TransparencyContent }) {
+export async function TransparencySection({ content: transparency }: { content: TransparencyContent }) {
+  const t = await getDictionary();
   return (
     <section aria-labelledby="transparency-title" className="bg-wash-green py-[var(--spacing-section)] text-ink-950">
       <div className="container-site grid gap-16 lg:grid-cols-12">
@@ -31,7 +33,7 @@ export function TransparencySection({ content: transparency }: { content: Transp
           </ol>
 
           <div data-reveal className="mt-10 rounded-photo bg-ivory-50 p-6 sm:p-8">
-            <h3 className="eyebrow text-ink-500">Reports</h3>
+            <h3 className="eyebrow text-ink-500">{t.home.transparency.reports}</h3>
             <ul className="mt-4 divide-y divide-ink-950/10">
               {transparency.reports.map((r) => (
                 <li key={r.title} className="flex items-center gap-4 py-4">
@@ -42,10 +44,10 @@ export function TransparencySection({ content: transparency }: { content: Transp
                   </span>
                   {r.file?.src ? (
                     <a href={r.file.src} className="text-sm font-medium underline underline-offset-4">
-                      Download
+                      {t.common.download}
                     </a>
                   ) : (
-                    <span className="rounded-pill bg-ink-950/5 px-3 py-1 text-xs font-medium text-ink-700">Coming soon</span>
+                    <span className="rounded-pill bg-ink-950/5 px-3 py-1 text-xs font-medium text-ink-700">{t.common.comingSoon}</span>
                   )}
                 </li>
               ))}
@@ -53,7 +55,7 @@ export function TransparencySection({ content: transparency }: { content: Transp
           </div>
 
           <ButtonLink href="/transparency" variant="solid-dark" className="mt-10">
-            Visit the transparency hub
+            {t.home.transparency.hub}
           </ButtonLink>
         </div>
       </div>

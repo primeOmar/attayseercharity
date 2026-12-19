@@ -3,15 +3,17 @@
 import { donation } from "@/content/site";
 import type { CurrencyCode } from "@/types/content";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/client";
 
 const labels: Partial<Record<CurrencyCode, string>> = { KES: "KSh", USD: "USD" };
 
 /** KSh / USD segmented control (native radios, so it posts `currency` without JS). */
 export function CurrencyToggle({ value, onChange, options = donation.currencies }: { value: CurrencyCode; onChange: (c: CurrencyCode) => void; options?: CurrencyCode[] }) {
+  const t = useT();
   if (options.length < 2) return <input type="hidden" name="currency" value={value} />;
   return (
     <fieldset className="min-w-0">
-      <legend className="sr-only">Currency</legend>
+      <legend className="sr-only">{t.quickDonate.currency}</legend>
       <div className="flex rounded-pill border border-ink-950/15 p-1">
         {options.map((c) => (
           <label

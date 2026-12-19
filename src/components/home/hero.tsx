@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Sparkle } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 import { HeroMedia } from "./hero-media";
+import { getDictionary } from "@/i18n/server";
 
 /** Delay (ms) before the first headline word rises, as the frame finishes unveiling. */
 const WORD_START = 900;
@@ -21,7 +22,8 @@ const WORD_STEP = 85;
  *  - scroll: the photo settles back into a floating card, the headline lines
  *    split apart in opposite directions and the copy lifts away (HeroMedia).
  */
-export function Hero({ content }: { content: HeroContent }) {
+export async function Hero({ content }: { content: HeroContent }) {
+  const t = await getDictionary();
   const tones = ["gold", "green", "red"] as const;
   // The slider needs at least one photo: fall back to the original set.
   const source = content.slides.length ? content.slides : (SECTION_DEFAULTS.hero as unknown as HeroContent).slides;
@@ -40,7 +42,7 @@ export function Hero({ content }: { content: HeroContent }) {
       <HeroMedia slides={slides} video={content.video} overlay={content.overlay} />
 
       <div data-hero-content className="relative z-[6] container-site grid grid-cols-1 pt-32 pb-44 sm:pb-48 lg:grid-cols-12 lg:pb-32">
-        <div data-hero-column className="flex flex-col justify-end lg:col-span-7 lg:pr-10">
+        <div data-hero-column className="flex flex-col justify-end lg:col-span-7 lg:pe-10">
           <p
             data-hero-fade
             className="eyebrow flex items-center gap-3 text-gold-300 motion-safe:animate-fade-up"
@@ -73,7 +75,7 @@ export function Hero({ content }: { content: HeroContent }) {
                             data-hero-word
                             className={cn(
                               "inline-block motion-safe:animate-line-up",
-                              accent && "pr-[0.06em] italic text-gold-metal [text-shadow:none]",
+                              accent && "pe-[0.06em] italic text-gold-metal [text-shadow:none]",
                             )}
                             style={{ animationDelay: `${delay}ms` }}
                           >
@@ -115,12 +117,12 @@ export function Hero({ content }: { content: HeroContent }) {
             )}
             <a
               href="#mission"
-              className="group ml-2 hidden items-center gap-3 text-[0.75rem] font-medium tracking-[0.2em] text-ivory-50/85 uppercase transition-colors hover:text-gold-300 md:inline-flex"
+              className="group ms-2 hidden items-center gap-3 text-[0.75rem] font-medium tracking-[0.2em] text-ivory-50/85 uppercase transition-colors hover:text-gold-300 md:inline-flex"
             >
               <span aria-hidden="true" className="relative block h-9 w-px overflow-hidden bg-ivory-50/25">
                 <span className="absolute inset-0 block bg-gold-300 motion-safe:animate-scroll-cue" />
               </span>
-              Scroll to explore
+              {t.home.hero.scroll}
             </a>
           </div>
         </div>

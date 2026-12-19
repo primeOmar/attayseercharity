@@ -1,9 +1,12 @@
 import "server-only";
-import { causes as staticCauses, stories as staticStories } from "@/content/home";
-import { activities as staticActivities, type Activity } from "@/content/pages";
+import type { Activity } from "@/content/pages";
+import { builtIn } from "@/content/localized";
 import { images } from "@/content/images";
+import { getLocale } from "@/i18n/server";
+import { intlLocale, type Locale } from "@/i18n/config";
 import type { BrandTone, Cause, ImageAsset, Story } from "@/types/content";
-import { readEntries, type Entry } from "./store";
+import { getDocument, getEntries, type Entry } from "./store";
+import { site } from "@/content/site";
 import type { LinkValue } from "./fields";
 
 /**
@@ -25,9 +28,10 @@ export type Programme = Cause & {
   seo?: Record<string, unknown>;
 };
 
-export async function getPrograms(): Promise<Programme[]> {
-  const rows = await readEntries("programs");
-  if (!rows) return staticCauses.map((c) => ({ ...c, featured: c.active }));
+export async function getPrograms(lang?: Locale): Promise<Programme[]> {
+  const locale = lang ?? (await getLocale());
+  const rows = await getEntries("programs", locale);
+  if (!rows) return builtIn(locale).causes.map((c) => ({ ...c, featured: c.active }));
   return rows.map((e) => ({
     slug: e.slug,
     title: e.title,
@@ -49,9 +53,10 @@ export async function getPrograms(): Promise<Programme[]> {
 
 export type Article = Story & { body?: string; author?: string; tags?: string[]; kind?: string; isoDate?: string | null; seo?: Record<string, unknown> };
 
-export async function getArticles(): Promise<Article[]> {
-  const rows = await readEntries("news");
-  if (!rows) return staticStories.map((st) => ({ ...st }));
+export async function getArticles(lang?: Locale): Promise<Article[]> {
+  const locale = lang ?? (await getLocale());
+  const rows = await getEntries("news", locale);
+  if (!rows) return builtIn(locale).stories.map((st) => ({ ...st }));
   return rows
     .map((e) => {
       const iso = s(e.data.date) || e.published_at?.slice(0, 10) || null;
@@ -59,9 +64,9 @@ export async function getArticles(): Promise<Article[]> {
         slug: e.slug,
         title: e.title,
         excerpt: s(e.data.excerpt),
-        category: s(e.data.category) || "News",
+        category: s(e.data.category) || (locale === "ar" ? "أخبار" : "News"),
         image: img(e.data.image),
-        date: iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : undefined,
+        date: iso ? new Date(iso).toLocaleDateString(intlLocale[locale], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : undefined,
         isoDate: iso,
         readingMinutes: Number(e.data.readingMinutes) || 2,
         verified: true,
@@ -90,10 +95,11 @@ export type ImpactProject = Activity & {
   seo?: Record<string, unknown>;
 };
 
-export async function getImpactProjects(): Promise<ImpactProject[]> {
-  const rows = await readEntries("projects");
+export async function getImpactProjects(lang?: Locale): Promise<ImpactProject[]> {
+  const locale = lang ?? (await getLocale());
+  const rows = await getEntries("projects", locale);
   if (!rows) {
-    return staticActivities.map((a) => ({ ...a, gallery: [], stats: [], reports: [], stage: "completed", currency: "KES", featured: true }));
+    return builtIn(locale).activities.map((a) => ({ ...a, gallery: [], stats: [], reports: [], stage: "completed", currency: "KES", featured: true }));
   }
   return rows.map((e) => ({
     slug: e.slug,
@@ -139,8 +145,8 @@ export interface PublicEvent {
   seo: Record<string, unknown>;
 }
 
-export async function getEvents(): Promise<PublicEvent[]> {
-  const rows = (await readEntries("events")) ?? [];
+export async function getEvents(lang?: Locale): Promise<PublicEvent[]> {
+  const rows = (await getEntries("events", lang ?? (await getLocale()))) ?? [];
   return rows
     .map((e: Entry) => ({
       id: e.id,
@@ -173,7 +179,7 @@ export interface Testimonial {
 }
 
 export async function getTestimonials(): Promise<Testimonial[]> {
-  const rows = (await readEntries("testimonials")) ?? [];
+  const rows = (await getEntries("testimonials")) ?? [];
   return rows
     .filter((e) => e.data.consent === true)
     .map((e) => ({
@@ -197,7 +203,7 @@ export interface Partner {
 }
 
 export async function getPartners(): Promise<Partner[]> {
-  const rows = (await readEntries("partners")) ?? [];
+  const rows = (await getEntries("partners")) ?? [];
   return rows.map((e) => ({
     id: e.id,
     name: e.title,
@@ -206,6 +212,28 @@ export async function getPartners(): Promise<Partner[]> {
     description: s(e.data.description),
     kind: s(e.data.kind) || "partner",
     featured: e.featured,
+  }));
+}
+
+export interface Leader {
+  name: string;
+  role: string;
+  photo?: ImageAsset;
+}
+
+/**
+ * The board, in the page's language, with photos. A person's photo comes from
+ * the admin, else the built-in photo of the same person (matched on the
+ * English name, since the Arabic name differs).
+ */
+export async function getLeadership(): Promise<Leader[]> {
+  const [doc, en] = await Promise.all([getDocument("about"), getDocument("about", "en")]);
+  const people = doc.leadership as { name: string; role: string; photo?: ImageAsset | null }[];
+  const enPeople = en.leadership as { name: string }[];
+  return people.map((p, i) => ({
+    name: p.name,
+    role: p.role,
+    photo: p.photo && typeof p.photo === "object" && "src" in p.photo ? p.photo : site.leadership.find((l) => l.name === enPeople[i]?.name)?.photo,
   }));
 }
 
@@ -221,8 +249,8 @@ export interface CustomPage {
   updatedAt: string;
 }
 
-export async function getCustomPages(): Promise<CustomPage[]> {
-  const rows = (await readEntries("pages")) ?? [];
+export async function getCustomPages(lang?: Locale): Promise<CustomPage[]> {
+  const rows = (await getEntries("pages", lang)) ?? [];
   return rows.map((e) => ({
     slug: e.slug,
     title: e.title,

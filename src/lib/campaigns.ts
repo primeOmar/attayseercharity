@@ -1,7 +1,12 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
-import { campaigns as staticCampaigns } from "@/content/home";
+import { builtIn } from "@/content/localized";
+import { getLocale } from "@/i18n/server";
+import type { Locale } from "@/i18n/config";
+import { readContent } from "@/lib/content/store";
+import { CAMPAIGN_FIELDS } from "@/lib/content/campaign-fields";
+import { applyTranslation, campaignTranslationKey } from "@/lib/content/translate";
 import { images } from "@/content/images";
 import { supabaseAnonKey, supabaseConfigured, supabaseUrl } from "@/lib/supabase/env";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
@@ -44,6 +49,8 @@ export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 export const PUBLIC_CAMPAIGN_STATUSES: CampaignStatus[] = ["upcoming", "active", "completed", "paused"];
 
 export type CampaignWithBody = Campaign & {
+  /** projects.id — present for campaigns created in the admin. */
+  id?: string;
   body?: string | null;
   publishedAt?: string | null;
   fromDb?: boolean;
@@ -66,6 +73,7 @@ export function rowToCampaign(r: ProjectRow, totals?: { raised: number; donors: 
   const online = totals?.raised ?? 0;
   const raised = (r.raised ?? 0) + online;
   return {
+    id: r.id,
     slug: r.slug,
     title: r.title,
     causeSlug: r.cause_slug,
@@ -98,7 +106,43 @@ export function rowToCampaign(r: ProjectRow, totals?: { raised: number; donors: 
  * same slug replaces the static one). Cached and tagged, so pages stay static
  * and refresh the moment an admin publishes (updateTag(PROJECTS_TAG)).
  */
-export async function getCampaigns(): Promise<CampaignWithBody[]> {
+/**
+ * All public initiatives in the page's language: built-in ones in Arabic from
+ * content/ar.ts; admin-created ones with the editors' Arabic translation
+ * (site_content "campaign:<id>@ar"), each field falling back to English.
+ */
+export async function getCampaigns(locale?: Locale): Promise<CampaignWithBody[]> {
+  const lang = locale ?? (await getLocale());
+  const all = await loadCampaigns();
+  if (lang === "en") return all;
+  const translatedStatic = new Map(builtIn(lang).campaigns.map((c) => [c.slug, c]));
+  return Promise.all(
+    all.map(async (c) => {
+      if (!c.fromDb) return { ...c, ...(translatedStatic.get(c.slug) ?? {}) };
+      if (!c.id) return c;
+      const tr = await readContent(campaignTranslationKey(c.id, lang));
+      if (!tr) return c;
+      const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : "");
+      const f = applyTranslation(CAMPAIGN_FIELDS, { summary: c.summary, body: c.body ?? "", beneficiary: c.beneficiary ?? "", when_label: c.when ?? "", cta_label: c.ctaLabel ?? "" }, tr);
+      return {
+        ...c,
+        title: text(tr.title) || c.title,
+        summary: f.summary as string,
+        body: (f.body as string) || c.body,
+        beneficiary: (f.beneficiary as string) || c.beneficiary,
+        when: (f.when_label as string) || c.when,
+        ctaLabel: (f.cta_label as string) || c.ctaLabel,
+        seo: {
+          ...(c.seo ?? {}),
+          ...(text(tr.seoTitle) ? { title: tr.seoTitle } : {}),
+          ...(text(tr.seoDescription) ? { description: tr.seoDescription } : {}),
+        },
+      };
+    }),
+  );
+}
+
+async function loadCampaigns(): Promise<CampaignWithBody[]> {
   "use cache";
   cacheTag(PROJECTS_TAG);
   cacheLife("hours");
@@ -122,11 +166,11 @@ export async function getCampaigns(): Promise<CampaignWithBody[]> {
   const totals = await campaignTotals();
   const fromDb = rows.map((r) => rowToCampaign(r, totals.get(`${r.slug}|${r.currency}`)));
   const dbSlugs = new Set(fromDb.map((c) => c.slug));
-  return [...fromDb, ...staticCampaigns.filter((c) => !dbSlugs.has(c.slug))];
+  return [...fromDb, ...builtIn("en").campaigns.filter((c) => !dbSlugs.has(c.slug))];
 }
 
-export async function getCampaign(slug: string) {
-  return (await getCampaigns()).find((c) => c.slug === slug);
+export async function getCampaign(slug: string, locale?: Locale) {
+  return (await getCampaigns(locale)).find((c) => c.slug === slug);
 }
 
 /** Verified online totals per campaign (successful gifts minus refunds), keyed "slug|currency". */

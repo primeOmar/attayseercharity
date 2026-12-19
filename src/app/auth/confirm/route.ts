@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { localizeHref, splitLocale } from "@/i18n/config";
 
 const TYPES = new Set<EmailOtpType>(["signup", "magiclink", "email", "invite", "recovery", "email_change"]);
 
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  to.pathname = "/login";
+  to.pathname = localizeHref("/login", splitLocale(next).locale);
   to.searchParams.set("error", "link");
   return NextResponse.redirect(to);
 }

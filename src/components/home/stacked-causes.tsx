@@ -1,8 +1,9 @@
-import Link from "next/link";
+import { Link } from "@/i18n/link";
 import { ArrowUpRight } from "lucide-react";
 import type { BrandTone, Cause } from "@/types/content";
 import { Photo } from "@/components/ui/photo";
 import { cn, pad2 } from "@/lib/utils";
+import { getDictionary } from "@/i18n/server";
 
 const wash: Record<BrandTone, string> = {
   gold: "bg-wash-gold",
@@ -22,7 +23,8 @@ const rule: Record<BrandTone, string> = {
  * Phones get a plain stack — a pinned card taller than the screen would hide
  * its own content.
  */
-export function StackedCauses({ causes }: { causes: Cause[] }) {
+export async function StackedCauses({ causes }: { causes: Cause[] }) {
+  const t = await getDictionary();
   return (
     <ol className="relative">
       {causes.map((cause, i) => (
@@ -40,7 +42,7 @@ export function StackedCauses({ causes }: { causes: Cause[] }) {
             <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-1", rule[cause.tone])} />
             <div className="flex flex-col p-7 sm:p-10 md:col-span-6 lg:col-span-5 lg:p-12">
               <span className="eyebrow text-red-600 tabular-nums">
-                Priority {pad2(i + 1)} <span className="text-ink-500">/ {pad2(causes.length)}</span>
+                {t.home.programmes.priority} {pad2(i + 1)} <span className="text-ink-500">/ {pad2(causes.length)}</span>
               </span>
               <h3 className="mt-5 font-display text-[clamp(2.25rem,1.6rem+2.4vw,4rem)] leading-[1.02] text-ink-950">
                 <Link href={`/causes/${cause.slug}`} className="after:absolute after:inset-0 after:content-['']">
@@ -49,7 +51,7 @@ export function StackedCauses({ causes }: { causes: Cause[] }) {
               </h3>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-700">{cause.summary}</p>
               <span className="mt-auto inline-flex items-center gap-2 pt-10 text-sm font-medium tracking-wide text-ink-950">
-                Explore this programme
+                {t.home.programmes.explore}
                 <ArrowUpRight
                   aria-hidden="true"
                   className="size-4 transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5"

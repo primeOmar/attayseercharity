@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Languages } from "lucide-react";
+import { translationFields, translationKey } from "@/lib/content/translate";
 import { requireStaff } from "@/lib/admin/session";
 import { can } from "@/lib/admin/permissions";
 import { editorValue, hasUnpublished, loadContentRow } from "@/lib/admin/content";
@@ -59,6 +60,8 @@ export async function ContentEditorPage({
     updatedBy: row?.updatedBy ?? null,
   };
   const ownsPublishing = ["payments", "automations", "seo", "settings"].includes(def.key);
+  const translatable = def.key === "home" || translationFields(def.fields).length > 0;
+  const arabicHref = `/admin/website/translate?key=${encodeURIComponent(translationKey(def.key, "ar"))}`;
   return (
     <>
       <AdminPageHeader
@@ -66,10 +69,19 @@ export async function ContentEditorPage({
         description={def.description}
         breadcrumb={back ? [back] : undefined}
         actions={
-          def.previewPath ? (
-            <LinkButton href={def.previewPath} external>
-              <ExternalLink aria-hidden="true" /> View live page
-            </LinkButton>
+          def.previewPath || translatable ? (
+            <>
+              {translatable && (
+                <LinkButton href={arabicHref}>
+                  <Languages aria-hidden="true" /> Arabic version
+                </LinkButton>
+              )}
+              {def.previewPath && (
+                <LinkButton href={def.previewPath} external>
+                  <ExternalLink aria-hidden="true" /> View live page
+                </LinkButton>
+              )}
+            </>
           ) : undefined
         }
       />

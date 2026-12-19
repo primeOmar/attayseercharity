@@ -6,6 +6,8 @@ import { sendEmail } from "@/lib/email";
 import { accountEmails } from "@/lib/donor-emails";
 import { unsubscribeToken } from "@/lib/email-links";
 import { site } from "@/content/site";
+import { donorLocale } from "@/lib/donations";
+import { localizeHref, type Locale } from "@/i18n/config";
 
 /**
  * Weekly "give again" nudge (Vercel Cron → vercel.json). Respectful by design —
@@ -39,7 +41,15 @@ export async function GET(request: Request) {
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? site.url).replace(/\/$/, "");
-  const projects = (await getCampaigns()).slice(0, 3).map((c) => ({ title: c.title, url: `${base}/campaigns/${c.slug}` }));
+  const url = (path: string, locale: Locale) => `${base}${localizeHref(path, locale)}`;
+  // Each donor hears from us in the language they gave in.
+  const projectsIn = new Map<Locale, { title: string; url: string }[]>();
+  const projectsFor = async (locale: Locale) => {
+    if (!projectsIn.has(locale)) {
+      projectsIn.set(locale, (await getCampaigns(locale)).slice(0, 3).map((c) => ({ title: c.title, url: url(`/campaigns/${c.slug}`, locale) })));
+    }
+    return projectsIn.get(locale)!;
+  };
 
   let sent = 0;
   let skipped = 0;
@@ -53,14 +63,16 @@ export async function GET(request: Request) {
       skipped++;
       continue;
     }
+    const locale = await donorLocale(email);
     const ok = await sendEmail(
       accountEmails.nudge({
         to: email,
         name: p.full_name as string | null,
-        projects,
-        giveUrl: `${base}/donate#give`,
-        unsubscribe: `${base}/unsubscribe?t=${encodeURIComponent(unsubscribeToken(p.id as string, "reminders"))}`,
+        projects: await projectsFor(locale),
+        giveUrl: url("/donate#give", locale),
+        unsubscribe: url(`/unsubscribe?t=${encodeURIComponent(unsubscribeToken(p.id as string, "reminders"))}`, locale),
         key: `${p.id}-${new Date().toISOString().slice(0, 10)}`,
+        locale,
       }),
     );
     if (ok) {

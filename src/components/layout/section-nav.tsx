@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { scrollToElement } from "@/components/layout/smooth-scroll";
+import { useT } from "@/i18n/client";
 
 type Item = { label: string; el: HTMLElement };
 
@@ -14,6 +15,7 @@ type Item = { label: string; el: HTMLElement };
 export function SectionNav() {
   const [items, setItems] = useState<Item[]>([]);
   const [active, setActive] = useState(0);
+  const t = useT();
 
   useEffect(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>("[data-snap]"));
@@ -35,8 +37,8 @@ export function SectionNav() {
 
   return (
     <nav
-      aria-label="Page sections"
-      className="fixed top-1/2 right-5 z-40 hidden -translate-y-1/2 mix-blend-difference 2xl:block"
+      aria-label={t.chrome.pageSections}
+      className="fixed end-5 top-1/2 z-40 hidden -translate-y-1/2 mix-blend-difference 2xl:block"
     >
       <ol className="flex flex-col items-end gap-1">
         {items.map((item, i) => {
@@ -53,7 +55,7 @@ export function SectionNav() {
                   className={cn(
                     "text-[0.65rem] font-medium tracking-[0.2em] uppercase transition-all duration-500 ease-out-expo",
                     // Labels appear on hover/focus only, so they never sit over content.
-                    "translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-90 group-focus-visible:translate-x-0 group-focus-visible:opacity-90",
+                    "translate-x-2 opacity-0 rtl:-translate-x-2 group-hover:translate-x-0 group-hover:opacity-90 group-focus-visible:translate-x-0 group-focus-visible:opacity-90",
                   )}
                 >
                   {item.label}

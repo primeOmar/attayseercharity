@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { after } from "next/server";
 import { getCampaigns } from "@/lib/campaigns";
 import { getPrograms } from "@/lib/content/public";
-import { recordRefund, recordTransaction } from "@/lib/donations";
+import { donorLocale, recordRefund, recordTransaction } from "@/lib/donations";
+import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 import { automationOn, teamNotifyEmail } from "@/lib/automations";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseConfigured } from "@/lib/supabase/env";
@@ -44,6 +45,8 @@ interface Meta {
   designation?: string;
   pledged_amount?: number;
   pledged_currency?: string;
+  /** Site language at checkout; donor emails are sent in it. */
+  locale?: string;
 }
 
 export async function POST(request: Request) {
@@ -102,8 +105,9 @@ export async function POST(request: Request) {
 
 /* ---------------------------------------------------------------- */
 
-const destinationOf = async (slug?: string) =>
-  [...(await getPrograms()), ...(await getCampaigns())].find((c) => c.slug === slug)?.title ?? "where it’s needed most";
+const destinationOf = async (slug?: string, locale: Locale = defaultLocale) =>
+  [...(await getPrograms(locale)), ...(await getCampaigns(locale))].find((c) => c.slug === slug)?.title ??
+  (locale === "ar" ? "حيث تشتد الحاجة" : "where it’s needed most");
 
 /** Paystack sends metadata as an object, or as "" / a JSON string. */
 function meta(d: Data): Meta {
@@ -119,14 +123,14 @@ function meta(d: Data): Meta {
   return {};
 }
 
-function amountLabel(d: Data, m: Meta) {
-  const charged = formatMoney(Number(d.amount ?? 0), String(d.currency ?? "KES"));
-  return m.pledged_currency === "USD" && m.pledged_amount
-    ? `${formatMoney(m.pledged_amount * 100, "USD")} (charged as ${charged})`
-    : charged;
+function amountLabel(d: Data, m: Meta, locale: Locale = defaultLocale) {
+  const charged = formatMoney(Number(d.amount ?? 0), String(d.currency ?? "KES"), locale);
+  if (!(m.pledged_currency === "USD" && m.pledged_amount)) return charged;
+  const pledged = formatMoney(m.pledged_amount * 100, "USD", locale);
+  return locale === "ar" ? `${pledged} (خُصم ما يعادله: ${charged})` : `${pledged} (charged as ${charged})`;
 }
 
-const subAmount = (s: Subscription) => formatMoney(s.amount ?? s.plan.amount, s.plan.currency);
+const subAmount = (s: Subscription, locale: Locale = defaultLocale) => formatMoney(s.amount ?? s.plan.amount, s.plan.currency, locale);
 const subCode = (d: Data) =>
   String(d.subscription_code ?? (d.subscription as Data | undefined)?.subscription_code ?? "");
 
@@ -138,7 +142,9 @@ async function handle(type: string, d: Data) {
       const reference = String(d.reference ?? "");
       if (!customer.email || !reference) return;
       await recordTransaction(d as unknown as PaystackTx);
-      const amount = amountLabel(d, m);
+      // Renewals carry no checkout metadata: fall back to the donor's last gift.
+      const locale = isLocale(m.locale) ? m.locale : await donorLocale(customer.email);
+      const amount = amountLabel(d, m, locale);
       const plan = d.plan as Data | string | undefined;
       const hasPlan = Boolean(plan && (typeof plan === "string" ? plan : plan.plan_code));
       // Our checkout references start with ATD-; Paystack generates renewal references.
@@ -147,9 +153,9 @@ async function handle(type: string, d: Data) {
 
       const thanks = await automationOn("donationThanks");
       if (thanks && firstPayment && m.frequency !== "monthly") {
-        await sendEmail(donorEmails.oneTimeThanks({ to: customer.email, name, amount, destination: await destinationOf(m.designation), reference }));
+        await sendEmail(donorEmails.oneTimeThanks({ to: customer.email, name, amount, destination: await destinationOf(m.designation, locale), reference, locale }));
       } else if (thanks && !firstPayment && hasPlan) {
-        await sendEmail(donorEmails.monthlyThanks({ to: customer.email, name, amount, reference }));
+        await sendEmail(donorEmails.monthlyThanks({ to: customer.email, name, amount, reference, locale }));
       }
       // (First monthly payment: the welcome email comes from subscription.create.)
 
@@ -158,8 +164,9 @@ async function handle(type: string, d: Data) {
         await sendEmail(
           donorEmails.teamNotice({
             to: team,
-            amount,
+            amount: amountLabel(d, m),
             donor: name ? `${name} <${customer.email}>` : customer.email,
+            locale,
             kind: firstPayment ? (m.frequency === "monthly" ? "monthly (first)" : "one-time") : "monthly renewal",
             destination: await destinationOf(m.designation),
             reference,
@@ -173,14 +180,16 @@ async function handle(type: string, d: Data) {
       const code = subCode(d);
       if (!code) return;
       const sub = await fetchSubscription(code);
+      const locale = await donorLocale(sub.customer.email);
       await sendEmail(
         donorEmails.monthlyWelcome({
           to: sub.customer.email,
           name: sub.customer.first_name,
-          amount: subAmount(sub),
-          nextDate: formatDate(sub.next_payment_date),
+          amount: subAmount(sub, locale),
+          nextDate: formatDate(sub.next_payment_date, locale),
           manageLink: await manageLink(code),
           code,
+          locale,
         }),
       );
       return;
@@ -191,14 +200,16 @@ async function handle(type: string, d: Data) {
       if (!code || !(await automationOn("monthlyReminder"))) return;
       const sub = await fetchSubscription(code);
       if (sub.status !== "active") return;
+      const locale = await donorLocale(sub.customer.email);
       await sendEmail(
         donorEmails.monthlyReminder({
           to: sub.customer.email,
           name: sub.customer.first_name,
-          amount: subAmount(sub),
-          date: formatDate(sub.next_payment_date),
+          amount: subAmount(sub, locale),
+          date: formatDate(sub.next_payment_date, locale),
           manageLink: await manageLink(code),
           code,
+          locale,
         }),
       );
       return;
@@ -208,11 +219,13 @@ async function handle(type: string, d: Data) {
       const code = subCode(d);
       if (!code || !(await automationOn("donationFailed"))) return;
       const sub = await fetchSubscription(code);
+      const locale = await donorLocale(sub.customer.email);
       await sendEmail(
         donorEmails.paymentFailed({
           to: sub.customer.email,
           name: sub.customer.first_name,
-          amount: subAmount(sub),
+          amount: subAmount(sub, locale),
+          locale,
           manageLink: await manageLink(code),
           key: `${code}-${String(d.invoice_code ?? sub.next_payment_date ?? "")}`,
         }),
@@ -231,8 +244,9 @@ async function handle(type: string, d: Data) {
       const code = subCode(d);
       if (!code) return;
       const sub = await fetchSubscription(code);
+      const locale = await donorLocale(sub.customer.email);
       await sendEmail(
-        donorEmails.monthlyStopped({ to: sub.customer.email, name: sub.customer.first_name, amount: subAmount(sub), code }),
+        donorEmails.monthlyStopped({ to: sub.customer.email, name: sub.customer.first_name, amount: subAmount(sub, locale), code, locale }),
       );
       return;
     }

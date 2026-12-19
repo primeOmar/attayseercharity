@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/client";
 import { Photo } from "@/components/ui/photo";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -159,6 +160,7 @@ export function HeroMedia({
   );
 
   const current = slides[index];
+  const t = useT();
 
   return (
     <div
@@ -229,7 +231,7 @@ export function HeroMedia({
         ) : null}
         {/* Legibility scrims */}
         {/* Kept light: just enough for the white headline to pass contrast. */}
-        <div aria-hidden="true" className="absolute inset-0 z-[3] bg-gradient-to-r from-ink-950/70 via-ink-950/30 to-transparent lg:from-ink-950/80 lg:via-ink-950/45" />
+        <div aria-hidden="true" className="absolute inset-0 z-[3] bg-gradient-to-r rtl:bg-gradient-to-l from-ink-950/70 via-ink-950/30 to-transparent lg:from-ink-950/80 lg:via-ink-950/45" />
         <div aria-hidden="true" className="absolute inset-0 z-[3] bg-gradient-to-t from-ink-950/75 via-transparent to-ink-950/35" />
       </div>
 
@@ -262,7 +264,7 @@ export function HeroMedia({
                   <span
                     key={`${s.id}-${index}-${running}`}
                     className={cn(
-                      "absolute inset-0 origin-left bg-gold-400",
+                      "absolute inset-0 origin-left bg-gold-400 rtl:origin-right",
                       i < index && "scale-x-100",
                       i > index && "scale-x-0",
                       i === index && (running ? "animate-[grow_linear_forwards]" : "scale-x-100 opacity-60"),
@@ -275,13 +277,13 @@ export function HeroMedia({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <ControlButton label={playing ? "Pause slideshow" : "Play slideshow"} onClick={() => setPlaying((p) => !p)}>
+            <ControlButton label={playing ? t.home.hero.pause : t.home.hero.play} onClick={() => setPlaying((p) => !p)}>
               {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
             </ControlButton>
-            <ControlButton label="Previous slide" onClick={() => go(index - 1)}>
+            <ControlButton label={t.home.hero.prev} onClick={() => go(index - 1)}>
               <ArrowLeft className="size-4" />
             </ControlButton>
-            <ControlButton label="Next slide" onClick={() => go(index + 1)}>
+            <ControlButton label={t.home.hero.next} onClick={() => go(index + 1)}>
               <ArrowRight className="size-4" />
             </ControlButton>
           </div>

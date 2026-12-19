@@ -2,8 +2,7 @@
  * Content collections stored in the `entries` table. One definition drives the
  * admin list, the editor, validation and the public pages.
  */
-import { causes, stories } from "@/content/home";
-import { activities } from "@/content/pages";
+import { builtIn, type BuiltInContent } from "@/content/localized";
 import type { Permission } from "@/lib/admin/permissions";
 import type { Field } from "./fields";
 
@@ -26,9 +25,14 @@ export interface CollectionDef {
   manualOrder?: boolean;
   /** Label for the "featured" flag, if used. */
   featuredLabel?: string;
-  /** Existing hand-written content that can be imported on first use. */
-  seed?: () => { slug: string; title: string; data: Record<string, unknown>; featured?: boolean }[];
+  /**
+   * Existing hand-written content that can be imported on first use. Called
+   * with the Arabic built-in content to get the matching Arabic words.
+   */
+  seed?: (content?: BuiltInContent) => { slug: string; title: string; data: Record<string, unknown>; featured?: boolean }[];
 }
+
+const isoDate = (label?: string) => (label ? new Date(`${label} UTC`).toISOString().slice(0, 10) : null);
 
 const tones = [
   { value: "gold", label: "Gold" },
@@ -72,7 +76,7 @@ export const COLLECTIONS = {
         ],
       },
     ],
-    seed: () =>
+    seed: ({ causes } = builtIn("en")) =>
       causes.map((c) => ({
         slug: c.slug,
         title: c.title,
@@ -141,7 +145,7 @@ export const COLLECTIONS = {
         wide: true,
         fields: [
           { name: "label", label: "Label", type: "text", max: 80, required: true },
-          { name: "value", label: "Value", type: "text", max: 20, required: true },
+          { name: "value", label: "Value", type: "text", max: 20, required: true, i18n: false },
         ],
       },
       {
@@ -159,7 +163,7 @@ export const COLLECTIONS = {
       },
       { name: "campaigns", label: "Related campaigns", type: "tags", max: 10, hint: "Campaign web addresses (slugs), comma-separated." },
     ],
-    seed: () =>
+    seed: ({ activities } = builtIn("en")) =>
       activities.map((a) => ({
         slug: a.slug,
         title: a.title,
@@ -268,8 +272,8 @@ export const COLLECTIONS = {
       { name: "date", label: "Date of the activity", type: "date" },
       { name: "readingMinutes", label: "Reading time (minutes)", type: "number", min: 1, max: 60 },
     ],
-    seed: () =>
-      stories.map((s) => ({
+    seed: ({ stories } = builtIn("en")) =>
+      stories.map((s, i) => ({
         slug: s.slug,
         title: s.title,
         data: {
@@ -280,7 +284,8 @@ export const COLLECTIONS = {
           category: s.category,
           tags: [],
           author: "",
-          date: s.date ? new Date(`${s.date} UTC`).toISOString().slice(0, 10) : null,
+          // Dates are parsed from the English text (the Arabic month names aren't parseable).
+          date: isoDate(builtIn("en").stories[i]?.date),
           readingMinutes: s.readingMinutes,
         },
       })),

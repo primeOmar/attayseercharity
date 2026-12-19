@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Languages } from "lucide-react";
+import { campaignTranslationKey } from "@/lib/content/translate";
 import { requireStaff } from "@/lib/admin/session";
 import { can } from "@/lib/admin/permissions";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
@@ -71,10 +72,17 @@ export default async function EditCampaign({ searchParams }: PageProps<"/admin/c
         description={row ? `Last updated ${formatDateTime(row.updated_at)}` : "Start as a draft; it appears on the website once it’s upcoming or active."}
         breadcrumb={crumbs}
         actions={
-          row && !["draft", "archived"].includes(row.status) ? (
-            <LinkButton href={`/campaigns/${row.slug}`} external>
-              <ExternalLink aria-hidden="true" /> View on site
-            </LinkButton>
+          row ? (
+            <>
+              <LinkButton href={`/admin/website/translate?key=${encodeURIComponent(campaignTranslationKey(row.id, "ar"))}`}>
+                <Languages aria-hidden="true" /> Arabic version
+              </LinkButton>
+              {!["draft", "archived"].includes(row.status) && (
+                <LinkButton href={`/campaigns/${row.slug}`} external>
+                  <ExternalLink aria-hidden="true" /> View on site
+                </LinkButton>
+              )}
+            </>
           ) : undefined
         }
       />

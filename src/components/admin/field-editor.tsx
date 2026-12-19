@@ -24,6 +24,10 @@ export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : nu
 /**
  * Schema-driven form. Controlled: the parent owns the document and errors
  * (keys like "title" or "steps.0.title", as returned by validateDoc).
+ *
+ * Translation mode (`reference` = the English document): each field shows the
+ * English text it translates, inputs are right-to-left, and lists keep the
+ * English items (no adding, removing or reordering — items match by position).
  */
 export function FieldEditor({
   fields,
@@ -32,6 +36,7 @@ export function FieldEditor({
   errors = {},
   path = "",
   columns = 2,
+  reference,
 }: {
   fields: Field[];
   value: Doc;
@@ -39,19 +44,51 @@ export function FieldEditor({
   errors?: Record<string, string>;
   path?: string;
   columns?: 1 | 2;
+  reference?: Doc;
 }) {
   return (
-    <div className={cn("grid gap-x-5 gap-y-4", columns === 2 && "sm:grid-cols-2")}>
+    <div className={cn("grid gap-x-5 gap-y-4", columns === 2 && !reference && "sm:grid-cols-2")}>
       {fields.map((f) => (
         <div key={f.name} className={cn((f.wide || ["list", "gallery", "richtext"].includes(f.type)) && "sm:col-span-2")}>
-          <FieldInput field={f} value={value[f.name]} onChange={(v) => onChange({ ...value, [f.name]: v })} errors={errors} path={path} />
+          <FieldInput
+            field={f}
+            value={value[f.name]}
+            onChange={(v) => onChange({ ...value, [f.name]: v })}
+            errors={errors}
+            path={path}
+            reference={reference ? (reference[f.name] ?? null) : undefined}
+          />
         </div>
       ))}
     </div>
   );
 }
 
-function FieldShell({ field, id, error, children, as = "label" }: { field: Field; id: string; error?: string; children: ReactNode; as?: "label" | "fieldset" }) {
+/** The English text a translated field stands for. */
+function referenceText(v: unknown): string {
+  if (v == null) return "";
+  if (typeof v === "string") return v.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  if (Array.isArray(v)) return v.filter((x) => typeof x === "string").join(" · ");
+  if (typeof v === "object" && "label" in v) return String((v as { label?: unknown }).label ?? "");
+  return "";
+}
+
+function FieldShell({
+  field,
+  id,
+  error,
+  children,
+  as = "label",
+  reference,
+}: {
+  field: Field;
+  id: string;
+  error?: string;
+  children: ReactNode;
+  as?: "label" | "fieldset";
+  reference?: unknown;
+}) {
+  const ref = reference === undefined || field.type === "list" ? null : referenceText(reference);
   const head = (
     <span className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-stone-800">
       <span>
@@ -60,6 +97,13 @@ function FieldShell({ field, id, error, children, as = "label" }: { field: Field
       </span>
     </span>
   );
+  const english =
+    ref === null ? null : (
+      <span lang="en" dir="ltr" className="mb-1.5 block rounded-md bg-stone-50 px-2.5 py-1.5 text-xs leading-relaxed text-stone-600">
+        <span className="font-medium text-stone-500">English: </span>
+        {ref || <em className="text-stone-400">(empty)</em>}
+      </span>
+    );
   const tail = (
     <>
       {field.hint && <span className="mt-1 block text-xs text-stone-500">{field.hint}</span>}
@@ -74,6 +118,7 @@ function FieldShell({ field, id, error, children, as = "label" }: { field: Field
     return (
       <fieldset aria-describedby={error ? `${id}-err` : undefined}>
         <legend className="contents">{head}</legend>
+        {english}
         {children}
         {tail}
       </fieldset>
@@ -83,17 +128,39 @@ function FieldShell({ field, id, error, children, as = "label" }: { field: Field
       <label htmlFor={id} className="block">
         {head}
       </label>
+      {english}
       {children}
       {tail}
     </div>
   );
 }
 
-function FieldInput({ field: f, value, onChange, errors, path }: { field: Field; value: unknown; onChange: (v: unknown) => void; errors: Record<string, string>; path: string }) {
+function FieldInput({
+  field: f,
+  value,
+  onChange,
+  errors,
+  path,
+  reference,
+}: {
+  field: Field;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  errors: Record<string, string>;
+  path: string;
+  /** English value (translation mode only). */
+  reference?: unknown;
+}) {
   const id = useId();
   const key = path + f.name;
   const error = errors[key];
-  const aria = { id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-err` : undefined } as const;
+  const translating = reference !== undefined;
+  const aria = {
+    id,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? `${id}-err` : undefined,
+    ...(translating ? { dir: "rtl", lang: "ar" } : {}),
+  } as const;
   const border = error ? "border-red-500" : "border-stone-300";
   const str = typeof value === "string" ? value : value == null ? "" : String(value);
 
@@ -102,7 +169,7 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
     case "email":
     case "url":
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <input
             {...aria}
             type={f.type === "url" ? "text" : f.type}
@@ -118,7 +185,7 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
       );
     case "textarea":
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <textarea
             {...aria}
             value={str}
@@ -132,13 +199,15 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
       );
     case "richtext":
       return (
-        <FieldShell field={f} id={id} error={error}>
-          <RichTextEditor id={id} value={str} onChange={onChange} invalid={Boolean(error)} />
+        <FieldShell reference={reference} field={f} id={id} error={error}>
+          <div dir={translating ? "rtl" : undefined} lang={translating ? "ar" : undefined}>
+            <RichTextEditor id={id} value={str} onChange={onChange} invalid={Boolean(error)} />
+          </div>
         </FieldShell>
       );
     case "number":
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <input
             {...aria}
             type="number"
@@ -153,13 +222,13 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
       );
     case "date":
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <input {...aria} type="date" value={str.slice(0, 10)} onChange={(e) => onChange(e.target.value || null)} className={cn(inputClass, border, "h-9")} />
         </FieldShell>
       );
     case "datetime":
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <input
             {...aria}
             type="datetime-local"
@@ -181,7 +250,7 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
       );
     case "select":
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <select {...aria} value={str} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, border, "h-9")}>
             {f.options.map((o) => (
               <option key={o.value} value={o.value}>
@@ -195,7 +264,7 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
       const arr = Array.isArray(value) ? (value as string[]) : [];
       if (f.options)
         return (
-          <FieldShell field={f} id={id} error={error} as="fieldset">
+          <FieldShell reference={reference} field={f} id={id} error={error} as="fieldset">
             <div className="flex flex-wrap gap-2">
               {f.options.map((o) => (
                 <label key={o} className="flex items-center gap-1.5 rounded-full border border-stone-300 px-2.5 py-1 text-sm text-stone-700">
@@ -212,7 +281,7 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
           </FieldShell>
         );
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <TagInput id={id} value={arr} onChange={onChange} max={f.max} invalid={Boolean(error)} />
         </FieldShell>
       );
@@ -220,7 +289,7 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
     case "lines": {
       const arr = Array.isArray(value) ? (value as string[]) : [];
       return (
-        <FieldShell field={f} id={id} error={error}>
+        <FieldShell reference={reference} field={f} id={id} error={error}>
           <LinesInput aria={aria} value={arr} onChange={onChange} border={border} />
         </FieldShell>
       );
@@ -229,20 +298,20 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
     case "video":
     case "file":
       return (
-        <FieldShell field={f} id={id} error={error} as="fieldset">
+        <FieldShell reference={reference} field={f} id={id} error={error} as="fieldset">
           <MediaInput kind={f.type} value={(value as MediaValue | null) ?? null} onChange={onChange} />
         </FieldShell>
       );
     case "gallery":
       return (
-        <FieldShell field={f} id={id} error={error} as="fieldset">
+        <FieldShell reference={reference} field={f} id={id} error={error} as="fieldset">
           <GalleryInput value={Array.isArray(value) ? (value as MediaValue[]) : []} onChange={onChange} max={f.max ?? 30} />
         </FieldShell>
       );
     case "link": {
       const v = (value as LinkValue | null) ?? { label: "", href: "" };
       return (
-        <FieldShell field={f} id={id} error={error} as="fieldset">
+        <FieldShell reference={reference} field={f} id={id} error={error} as="fieldset">
           <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr]">
             <input
               aria-label={`${f.label}: button text`}
@@ -266,8 +335,15 @@ function FieldInput({ field: f, value, onChange, errors, path }: { field: Field;
     }
     case "list":
       return (
-        <FieldShell field={f} id={id} error={error} as="fieldset">
-          <ListInput field={f} value={Array.isArray(value) ? (value as Doc[]) : []} onChange={onChange} errors={errors} path={`${key}.`} />
+        <FieldShell reference={reference} field={f} id={id} error={error} as="fieldset">
+          <ListInput
+            field={f}
+            value={Array.isArray(value) ? (value as Doc[]) : []}
+            onChange={onChange}
+            errors={errors}
+            path={`${key}.`}
+            reference={translating ? (Array.isArray(reference) ? (reference as Doc[]) : []) : undefined}
+          />
         </FieldShell>
       );
   }
@@ -433,7 +509,23 @@ function IconBtn({ label, onClick, disabled, icon: Icon }: { label: string; onCl
   );
 }
 
-function ListInput({ field, value, onChange, errors, path }: { field: Extract<Field, { type: "list" }>; value: Doc[]; onChange: (v: unknown) => void; errors: Record<string, string>; path: string }) {
+function ListInput({
+  field,
+  value: raw,
+  onChange,
+  errors,
+  path,
+  reference,
+}: {
+  field: Extract<Field, { type: "list" }>;
+  value: Doc[];
+  onChange: (v: unknown) => void;
+  errors: Record<string, string>;
+  path: string;
+  /** English items (translation mode): the list mirrors them one to one. */
+  reference?: Doc[];
+}) {
+  const value = reference ? reference.map((_, i) => raw[i] ?? emptyDoc(field.fields)) : raw;
   const [open, setOpen] = useState<number | null>(value.length === 1 ? 0 : null);
   const max = field.max ?? 50;
   const move = (i: number, d: number) => {
@@ -444,8 +536,10 @@ function ListInput({ field, value, onChange, errors, path }: { field: Extract<Fi
     if (open === i) setOpen(i + d);
   };
   const titleOf = (item: Doc, i: number) => {
-    const t = field.titleField ? item[field.titleField] : Object.values(item).find((v) => typeof v === "string" && v);
-    return typeof t === "string" && t.trim() ? t : `${field.itemLabel} ${i + 1}`;
+    const pick = (d: Doc | undefined) => (d ? (field.titleField ? d[field.titleField] : Object.values(d).find((v) => typeof v === "string" && v)) : undefined);
+    const t = pick(item) || pick(reference?.[i]);
+    const label = typeof t === "object" && t && "label" in t ? (t as { label?: unknown }).label : t;
+    return typeof label === "string" && label.trim() ? label.replace(/<[^>]+>/g, " ").slice(0, 80) : `${field.itemLabel} ${i + 1}`;
   };
   return (
     <div className="space-y-2">
@@ -460,6 +554,8 @@ function ListInput({ field, value, onChange, errors, path }: { field: Extract<Fi
                 <span className="truncate">{titleOf(item, i)}</span>
                 {hasError && <span className="shrink-0 text-xs font-normal text-red-700">Needs attention</span>}
               </button>
+              {!reference && (
+                <>
               <IconBtn label="Move up" onClick={() => move(i, -1)} disabled={i === 0} icon={ArrowUp} />
               <IconBtn label="Move down" onClick={() => move(i, 1)} disabled={i === value.length - 1} icon={ArrowDown} />
               <IconBtn
@@ -483,16 +579,27 @@ function ListInput({ field, value, onChange, errors, path }: { field: Extract<Fi
                 }}
                 icon={Trash2}
               />
+                </>
+              )}
             </div>
             {expanded && (
               <div className="border-t border-stone-200 p-3 sm:p-4">
-                <FieldEditor fields={field.fields} value={item} onChange={(v) => onChange(value.map((x, j) => (j === i ? v : x)))} errors={errors} path={`${path}${i}.`} />
+                <FieldEditor
+                  fields={field.fields}
+                  value={item}
+                  onChange={(v) => onChange(value.map((x, j) => (j === i ? v : x)))}
+                  errors={errors}
+                  path={`${path}${i}.`}
+                  reference={reference ? (reference[i] ?? {}) : undefined}
+                />
               </div>
             )}
           </div>
         );
       })}
-      {value.length < max ? (
+      {reference ? (
+        value.length === 0 && <p className="text-xs text-stone-500">Nothing to translate here yet.</p>
+      ) : value.length < max ? (
         <button
           type="button"
           onClick={() => {

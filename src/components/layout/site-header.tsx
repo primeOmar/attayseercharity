@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { cn } from "@/lib/utils";
 import { routes, type RouteEntry } from "@/content/routes";
@@ -12,6 +12,9 @@ import { Photo } from "@/components/ui/photo";
 import { Logo } from "@/components/ui/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { setScrollLocked } from "./smooth-scroll";
+import { LanguageSwitch } from "./language-switch";
+import { useT } from "@/i18n/client";
+import { splitLocale } from "@/i18n/config";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -31,7 +34,9 @@ export interface HeaderData {
 
 /** topBar: optional announcement bar, shown above the header until the page scrolls. */
 export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactNode }) {
-  const pathname = usePathname();
+  const t = useT();
+  // Language-neutral path ("/ar/about" → "/about") for active states and per-page styling.
+  const pathname = splitLocale(usePathname() ?? "/").path;
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
@@ -56,7 +61,7 @@ export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactN
     if (y < prev - 4) setHidden(false);
   });
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = () => setOpen(false); // memoized by the React Compiler
   /** Pages that open on a light surface (no dark photo header) need the light bar from the top. */
   const lightTop = /^\/(login|account|admin|unsubscribe)(\/|$)/.test(pathname ?? "");
   /** Light bar once the page has scrolled off the hero photo (and the menu is closed). */
@@ -78,9 +83,9 @@ export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactN
     <>
       <a
         href="#main"
-        className="fixed top-3 left-3 z-[70] -translate-y-24 rounded-pill bg-gold-500 px-5 py-3 text-sm font-medium text-ink-950 focus:translate-y-0"
+        className="fixed start-3 top-3 z-[70] -translate-y-24 rounded-pill bg-gold-500 px-5 py-3 text-sm font-medium text-ink-950 focus:translate-y-0"
       >
-        Skip to content
+        {t.chrome.skipToContent}
       </a>
 
       <motion.header
@@ -105,17 +110,18 @@ export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactN
         >
           {/* The wordmark can't wrap, so it must never be squeezed: below 2xl it
               only shares the row with the Donate + Menu buttons, which always fit. */}
-          <Link href="/" aria-label={`${data.name} — home`} className="relative z-10 min-w-0 shrink 2xl:shrink-0">
+          <Link href="/" aria-label={t.chrome.homeLabel(data.name)} className="relative z-10 min-w-0 shrink 2xl:shrink-0">
             <Logo
+              words={t.logo}
               priority
               emblem={data.logo}
               tone={light ? "dark" : "light"}
-              className={cn("origin-left transition-transform duration-500 ease-out-expo", scrolled && "scale-90")}
+              className={cn("origin-left transition-transform rtl:origin-right duration-500 ease-out-expo", scrolled && "scale-90")}
             />
           </Link>
 
           {/* Inline nav needs ~1,400px with the logo and buttons; narrower screens use the Menu. */}
-          <nav aria-label="Primary" className="hidden 2xl:block">
+          <nav aria-label={t.chrome.primaryNav} className="hidden 2xl:block">
             <ul
               className="flex items-center gap-7"
               onPointerMove={(e) => {
@@ -157,7 +163,7 @@ export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactN
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute inset-x-0 -bottom-0.5 h-px origin-left bg-current transition-transform duration-500 ease-out-expo",
+                          "absolute inset-x-0 -bottom-0.5 h-px origin-left bg-current rtl:origin-right transition-transform duration-500 ease-out-expo",
                           active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
                         )}
                       />
@@ -168,10 +174,11 @@ export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactN
             </ul>
           </nav>
 
-          <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <div className="relative z-10 flex shrink-0 items-center gap-1 sm:gap-3">
+            <LanguageSwitch tone={light ? "dark" : "light"} className="hidden md:inline-flex" />
             {data.cta.href && (
               <ButtonLink href={data.cta.href} size="sm" magnetic className="gap-2 px-4 sm:gap-3 sm:px-5 [&>svg]:hidden sm:[&>svg]:block">
-                {data.cta.label || "Donate"}
+                {data.cta.label || t.common.donate}
               </ButtonLink>
             )}
             <MenuButton open={open} light={light} onToggle={() => setOpen((o) => !o)} />
@@ -207,6 +214,7 @@ export function SiteHeader({ data, topBar }: { data: HeaderData; topBar?: ReactN
 }
 
 function MenuButton({ open, light, onToggle }: { open: boolean; light: boolean; onToggle: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -214,12 +222,12 @@ function MenuButton({ open, light, onToggle }: { open: boolean; light: boolean; 
       aria-expanded={open}
       aria-controls="site-menu"
       className={cn(
-        "group flex h-10 items-center gap-3 rounded-pill sm:pr-1 sm:pl-3 text-[0.8rem] font-medium tracking-[0.14em] uppercase transition-colors",
+        "group flex h-10 items-center gap-3 rounded-pill sm:ps-3 sm:pe-1 text-[0.8rem] font-medium tracking-[0.14em] uppercase transition-colors",
         light ? "text-ink-950" : "text-ivory-50",
       )}
     >
-      <span className="hidden sm:inline">{open ? "Close" : "Menu"}</span>
-      <span className="sr-only sm:hidden">{open ? "Close menu" : "Open menu"}</span>
+      <span className="hidden sm:inline">{open ? t.chrome.close : t.chrome.menu}</span>
+      <span className="sr-only sm:hidden">{open ? t.chrome.closeMenu : t.chrome.openMenu}</span>
       <span
         aria-hidden="true"
         className={cn(
@@ -245,6 +253,7 @@ function MenuButton({ open, light, onToggle }: { open: boolean; light: boolean; 
 }
 
 function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathname: string; data: HeaderData }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -277,7 +286,7 @@ function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathnam
   const links = [
     ...data.main,
     ...(data.cta.href && !data.main.some((m) => m.href === data.cta.href)
-      ? [{ label: data.cta.label || "Donate", href: data.cta.href, description: "Ways to support our work" }]
+      ? [{ label: data.cta.label || t.common.donate, href: data.cta.href, description: t.chrome.donateDescription }]
       : []),
   ];
 
@@ -287,7 +296,7 @@ function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathnam
       id="site-menu"
       role="dialog"
       aria-modal="true"
-      aria-label="Site menu"
+      aria-label={t.chrome.siteMenu}
       initial={{ clipPath: "inset(0 0 100% 0)" }}
       animate={{ clipPath: "inset(0 0 0% 0)" }}
       exit={{ clipPath: "inset(0 0 100% 0)" }}
@@ -296,7 +305,7 @@ function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathnam
       className="fixed inset-0 z-40 overflow-y-auto bg-green-950 bg-green-deep pt-24 pb-10"
     >
       <div className="container-site grid gap-12 lg:grid-cols-12">
-        <nav aria-label="Menu" className="lg:col-span-8">
+        <nav aria-label={t.chrome.menuNav} className="lg:col-span-8">
           <ol className="divide-y divide-ivory-100/10 border-y border-ivory-100/10">
             {links.map((item, i) => (
               <li key={item.href} className="overflow-hidden">
@@ -312,10 +321,10 @@ function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathnam
                     className="group flex items-baseline gap-5 py-3 sm:py-4"
                   >
                     <span className="eyebrow w-8 text-ink-400 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="font-display text-[2.6rem] leading-none text-ivory-50 transition-[color,transform] duration-500 ease-out-expo group-hover:translate-x-3 group-hover:text-gold-400 sm:text-6xl">
+                    <span className="font-display text-[2.6rem] leading-none text-ivory-50 transition-[color,transform] duration-500 ease-out-expo group-hover:translate-x-3 group-hover:text-gold-400 rtl:group-hover:-translate-x-3 sm:text-6xl">
                       {item.label}
                     </span>
-                    <span className="ml-auto hidden text-sm text-ink-300 md:block">{item.description}</span>
+                    <span className="ms-auto hidden text-sm text-ink-300 md:block">{item.description}</span>
                   </Link>
                 </motion.div>
               </li>
@@ -329,6 +338,7 @@ function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathnam
           transition={{ duration: 0.8, ease, delay: 0.55 }}
           className="flex flex-col gap-10 lg:col-span-4 lg:pt-4"
         >
+          <LanguageSwitch className="-ms-2 self-start md:hidden" />
           <ul className="space-y-3">
             {data.secondary.map((item) => (
               <li key={item.href}>
@@ -339,7 +349,7 @@ function MenuOverlay({ onClose, pathname, data }: { onClose: () => void; pathnam
             ))}
           </ul>
           <div className="space-y-1 text-sm text-ink-300">
-            <p className="eyebrow mb-3 text-ink-400">Contact</p>
+            <p className="eyebrow mb-3 text-ink-400">{t.chrome.contactHeading}</p>
             <p>
               <a href={`mailto:${data.email}`} className="[overflow-wrap:anywhere] hover:text-gold-400">
                 {data.email}

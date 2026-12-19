@@ -3,12 +3,13 @@
 import { useActionState, useId, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Loader2, Lock } from "lucide-react";
-import { startDonation, type DonateState } from "@/app/(site)/donate/actions";
+import { startDonation, type DonateState } from "@/app/[lang]/(site)/donate/actions";
 import { donation } from "@/content/site";
 import type { CurrencyCode, DonationFrequency } from "@/types/content";
 import { cn, formatCurrency } from "@/lib/utils";
 import { CurrencyToggle } from "./currency-toggle";
 import { rememberCurrency, useVisitorCurrency } from "./use-visitor-currency";
+import { useLocale, useT } from "@/i18n/client";
 
 export interface DonateFormProps {
   /** Paystack keys present? If not, the form explains and points to contact. */
@@ -36,6 +37,8 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
   const presetsFor = (c: CurrencyCode) => presetOverrides?.[c] ?? donation.presets[c];
   const uid = useId();
   const [state, action, pending] = useActionState<DonateState, FormData>(startDonation, {});
+  const t = useT().donate.form;
+  const locale = useLocale();
 
   const startCurrency = initial?.currency && currencies.includes(initial.currency) ? initial.currency : currencies.includes(donation.defaultCurrency) ? donation.defaultCurrency : currencies[0];
   const [frequency, setFrequency] = useState<DonationFrequency>(monthly ? (initial?.frequency ?? "one-time") : "one-time");
@@ -60,8 +63,8 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
   if (!enabled) {
     return (
       <div className="rounded-lg border border-ink-950/10 bg-white p-6 text-ink-700 sm:p-8">
-        <p className="font-display text-3xl text-ink-950">Online giving is being set up.</p>
-        <p className="mt-3">In the meantime, please contact us and we’ll arrange your support directly.</p>
+        <p className="font-display text-3xl text-ink-950">{t.settingUp}</p>
+        <p className="mt-3">{t.meantime}</p>
       </div>
     );
   }
@@ -70,19 +73,20 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
     <form
       action={action}
       noValidate
-      className="w-full min-w-0 rounded-lg border border-ink-950/10 bg-white p-5 text-left shadow-[0_40px_80px_-40px_rgb(11_10_8/0.35)] sm:p-8"
+      className="w-full min-w-0 rounded-lg border border-ink-950/10 bg-white p-5 text-start shadow-[0_40px_80px_-40px_rgb(11_10_8/0.35)] sm:p-8"
     >
+      <input type="hidden" name="locale" value={locale} />
       {testMode && (
         <p className="mb-6 rounded-md border border-gold-500/50 bg-wash-gold px-4 py-3 text-sm text-ink-700">
-          <strong className="font-semibold text-ink-950">Test mode — no real money is charged.</strong> Use Paystack’s test card{" "}
-          <span className="font-mono whitespace-nowrap">4084 0840 8408 4081</span>, any future expiry date, CVV{" "}
+          <strong className="font-semibold text-ink-950">{t.testTitle}</strong> {t.testCard}{" "}
+          <span dir="ltr" className="font-mono whitespace-nowrap">4084 0840 8408 4081</span>{t.testExpiry}{" "}
           <span className="font-mono">408</span>.
         </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <fieldset className="min-w-0">
-          <legend className="sr-only">Donation frequency</legend>
+          <legend className="sr-only">{t.frequency}</legend>
           <div className="flex rounded-pill border border-ink-950/15 p-1">
             {(monthly ? (["one-time", "monthly"] as const) : (["one-time"] as const)).map((f) => (
               <label
@@ -93,7 +97,7 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
                 )}
               >
                 <input type="radio" name="frequency" value={f} checked={frequency === f} onChange={() => setFrequency(f)} className="sr-only" />
-                {f === "one-time" ? "One-time" : "Monthly"}
+                {f === "one-time" ? t.oneTime : t.monthly}
               </label>
             ))}
           </div>
@@ -110,7 +114,7 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
       </div>
 
       <fieldset className="mt-6 min-w-0">
-        <legend className="mb-3 text-sm text-ink-700">Choose an amount</legend>
+        <legend className="mb-3 text-sm text-ink-700">{t.choose}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {presets.map((p) => {
             const checked = !custom && preset === String(p);
@@ -145,7 +149,7 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
             state.fieldErrors?.amount ? "border-red-600" : "border-ink-950/15",
           )}
         >
-          <span className="text-sm text-ink-700">Other</span>
+          <span className="text-sm text-ink-700">{t.other}</span>
           <span className="text-sm text-ink-500">{currency}</span>
           <input
             id={`${uid}-custom`}
@@ -154,7 +158,7 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
             inputMode="numeric"
             min={1}
             step="any"
-            placeholder="Enter amount"
+            placeholder={t.enter}
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             aria-invalid={Boolean(state.fieldErrors?.amount)}
@@ -164,8 +168,8 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
         </label>
         {currency === "USD" && usdRate && valid && (
           <p className="mt-2 text-sm text-ink-700">
-            Charged in Kenyan shillings: <strong className="font-medium text-ink-950">≈ {formatCurrency(Math.ceil((effective * usdRate) / 10) * 10, "KES")}</strong>{" "}
-            at today’s rate. Your card provider converts it.
+            {t.chargedKes} <strong className="font-medium text-ink-950">≈ {formatCurrency(Math.ceil((effective * usdRate) / 10) * 10, "KES")}</strong>{" "}
+            {t.atRate}
           </p>
         )}
         {state.fieldErrors?.amount && (
@@ -177,12 +181,12 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
 
       <div className="mt-6">
         <label htmlFor={`${uid}-designation`} className="mb-2 block text-sm text-ink-700">
-          Where should it go?
+          {t.where}
         </label>
         <select id={`${uid}-designation`} name="designation" defaultValue={initial?.designation ?? "general"} className={field}>
-          <option value="general">Where it’s needed most</option>
+          <option value="general">{t.general}</option>
           {(["Programmes", "Initiatives"] as const).map((group) => (
-            <optgroup key={group} label={group}>
+            <optgroup key={group} label={group === "Programmes" ? t.programmes : t.initiatives}>
               {designations
                 .filter((d) => d.group === group)
                 .map((d) => (
@@ -198,13 +202,13 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">
           <label htmlFor={`${uid}-name`} className="mb-2 block text-sm text-ink-700">
-            Full name <span className="text-ink-500">(optional)</span>
+            {t.fullName} <span className="text-ink-500">{t.optional}</span>
           </label>
           <input id={`${uid}-name`} name="name" autoComplete="name" maxLength={120} className={field} />
         </div>
         <div className="min-w-0">
           <label htmlFor={`${uid}-email`} className="mb-2 block text-sm text-ink-700">
-            Email for your receipt
+            {t.email}
           </label>
           <input
             id={`${uid}-email`}
@@ -213,9 +217,10 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
             required
             autoComplete="email"
             inputMode="email"
+            dir="ltr"
             aria-invalid={Boolean(state.fieldErrors?.email)}
             aria-describedby={state.fieldErrors?.email ? `${uid}-email-error` : undefined}
-            className={cn(field, state.fieldErrors?.email && "border-red-600")}
+            className={cn(field, "text-start", state.fieldErrors?.email && "border-red-600")}
           />
           {state.fieldErrors?.email && (
             <p id={`${uid}-email-error`} className="mt-2 text-sm text-red-700">
@@ -237,17 +242,17 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
         {pending ? (
           <>
             <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" />
-            Opening secure checkout…
+            {t.opening}
           </>
         ) : (
           <>
             {valid ? (
               <>
-                Give {formatCurrency(effective, currency)}
-                {frequency === "monthly" && " / month"}
+                {t.give(formatCurrency(effective, currency))}
+                {frequency === "monthly" && t.perMonth}
               </>
             ) : (
-              "Continue to secure checkout"
+              t.continue
             )}
             <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </>
@@ -255,9 +260,8 @@ export function DonateForm({ enabled, testMode, usdRate, designations, initial, 
       </button>
       <p className="mt-4 flex items-start justify-center gap-2 text-center text-xs text-ink-500">
         <Lock aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-        You’ll pay on Paystack’s secure page by card or M-Pesa. We never see or store your card details.
-        {frequency === "monthly" &&
-          " We’ll email you before each monthly gift, with a link to update your card or stop at any time."}
+        {t.secure}
+        {frequency === "monthly" && t.monthlyNote}
       </p>
     </form>
   );

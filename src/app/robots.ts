@@ -11,7 +11,13 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       userAgent: "*",
       allow: "/",
       // Private / transactional areas never belong in search results.
-      disallow: ["/admin", "/account", "/login", "/unsubscribe", "/api/", "/donate/thank-you", ...extra],
+      disallow: [
+        "/admin",
+        "/api/",
+        // Both languages of each private page (English is unprefixed).
+        ...["/account", "/login", "/unsubscribe", "/donate/thank-you"].flatMap((p) => [p, `/ar${p}`]),
+        ...extra,
+      ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };

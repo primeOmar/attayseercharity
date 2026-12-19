@@ -2,16 +2,18 @@ import { Photo } from "@/components/ui/photo";
 import type { VolunteerContent } from "@/lib/content/home-schema";
 import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow, SplitLines } from "@/components/ui/primitives";
+import { getDictionary } from "@/i18n/server";
 
-export function VolunteerSection({ content: volunteer }: { content: VolunteerContent }) {
+export async function VolunteerSection({ content: volunteer }: { content: VolunteerContent }) {
+  const t = await getDictionary();
   return (
     <section aria-labelledby="volunteer-title" data-surface="dark" className="relative overflow-hidden bg-green-700 bg-[radial-gradient(90%_80%_at_8%_10%,#299725_0%,#0c5814_55%,#074b0f_100%)] py-[var(--spacing-section)]">
       {/* Oversized outline word — quiet texture, decorative only */}
       <p
         aria-hidden="true"
-        className="pointer-events-none absolute -right-[4vw] bottom-[-3vw] font-display text-[22vw] leading-none text-transparent italic select-none [-webkit-text-stroke:1px_rgb(254_239_153/0.22)]"
+        className="pointer-events-none absolute -end-[4vw] bottom-[-3vw] font-display text-[22vw] leading-none text-transparent italic select-none [-webkit-text-stroke:1px_rgb(254_239_153/0.22)]"
       >
-        together
+        {t.home.volunteer.outline}
       </p>
 
       <div className="relative container-site grid items-center gap-14 lg:grid-cols-12 lg:gap-20">
@@ -25,7 +27,7 @@ export function VolunteerSection({ content: volunteer }: { content: VolunteerCon
               className="object-cover"
             />
           </div>
-          <span aria-hidden="true" className="absolute -bottom-4 -left-4 hidden h-2/5 w-2/5 border-b-2 border-l-2 border-gold-500 sm:block" />
+          <span aria-hidden="true" className="absolute -start-4 -bottom-4 hidden h-2/5 w-2/5 border-b-2 border-s-2 border-gold-500 sm:block" />
         </div>
 
         <div className="lg:col-span-6">
@@ -37,7 +39,7 @@ export function VolunteerSection({ content: volunteer }: { content: VolunteerCon
             {volunteer.body}
           </p>
 
-          <ul data-reveal aria-label="Ways to volunteer" className="mt-10 flex flex-wrap gap-2.5">
+          <ul data-reveal aria-label={t.home.volunteer.ways} className="mt-10 flex flex-wrap gap-2.5">
             {volunteer.roles.map((role) => (
               <li
                 key={role}
@@ -51,11 +53,11 @@ export function VolunteerSection({ content: volunteer }: { content: VolunteerCon
           <div data-reveal className="mt-12 flex flex-wrap gap-3">
             {volunteer.cta?.href && (
               <ButtonLink href={volunteer.cta.href} size="lg">
-                {volunteer.cta.label || "Become a volunteer"}
+                {volunteer.cta.label || t.home.volunteer.become}
               </ButtonLink>
             )}
             <ButtonLink href="/contact" variant="outline" size="lg" arrow={false}>
-              Talk to our team
+              {t.home.volunteer.talk}
             </ButtonLink>
           </div>
         </div>

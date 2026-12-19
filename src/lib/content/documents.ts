@@ -6,6 +6,7 @@
 import { footerNav, mainNav, secondaryNav, site } from "@/content/site";
 import { routes } from "@/content/routes";
 import { about, privacy } from "@/content/pages";
+import * as ar from "@/content/ar";
 import type { Permission } from "@/lib/admin/permissions";
 import type { Field } from "./fields";
 
@@ -16,6 +17,11 @@ export interface DocumentDef {
   permission: Permission;
   fields: Field[];
   defaults: () => Record<string, unknown>;
+  /**
+   * The built-in Arabic for the translatable fields (content/ar.ts), shown on
+   * the Arabic site wherever the English is still the built-in text.
+   */
+  arDefaults?: () => Record<string, unknown>;
   /** Changes here affect every page — ask for confirmation before publishing. */
   critical?: boolean;
 }
@@ -53,6 +59,12 @@ export const PAGE_FIELDS: Field[] = [
   { name: "canonical", label: "Canonical URL (advanced)", type: "url", hint: "Leave empty unless this page duplicates another." },
 ];
 
+/** Built-in Arabic page header words. */
+export function pageArDefaults(key: BuiltInPageKey) {
+  const r = ar.routes[key];
+  return { eyebrow: r.eyebrow, title: r.title, description: r.description };
+}
+
 export function pageDefaults(key: BuiltInPageKey) {
   const r = routes[key];
   return {
@@ -83,9 +95,9 @@ export const DOCUMENTS = {
       { name: "logo", label: "Logo (light backgrounds)", type: "image", hint: "Leave empty to use the built-in logo." },
       { name: "favicon", label: "Favicon / app icon", type: "image", hint: "Square PNG, at least 512×512." },
       { name: "email", label: "Contact email", type: "email", required: true },
-      { name: "phones", label: "Telephone numbers", type: "lines", max: 4, hint: "One per line. The first is shown in the header menu." },
+      { name: "phones", label: "Telephone numbers", type: "lines", i18n: false, max: 4, hint: "One per line. The first is shown in the header menu." },
       { name: "address", label: "Physical address", type: "textarea", max: 300, rows: 2 },
-      { name: "whatsapp", label: "WhatsApp number", type: "text", max: 20, hint: "International format, e.g. +254726414925. Shows a WhatsApp button." },
+      { name: "whatsapp", label: "WhatsApp number", type: "text", i18n: false, max: 20, hint: "International format, e.g. +254726414925. Shows a WhatsApp button." },
       { name: "facebook", label: "Facebook URL", type: "url" },
       { name: "instagram", label: "Instagram URL", type: "url" },
       { name: "x", label: "X (Twitter) URL", type: "url" },
@@ -106,9 +118,9 @@ export const DOCUMENTS = {
           { value: "red", label: "Red" },
         ],
       },
-      { name: "brandRed", label: "Brand red", type: "text", max: 7, hint: "Hex colour, e.g. #b80205. Leave empty for the default." },
-      { name: "brandGold", label: "Brand gold", type: "text", max: 7, hint: "e.g. #f1b10f" },
-      { name: "brandGreen", label: "Brand green", type: "text", max: 7, hint: "e.g. #0c5814" },
+      { name: "brandRed", label: "Brand red", type: "text", i18n: false, max: 7, hint: "Hex colour, e.g. #b80205. Leave empty for the default." },
+      { name: "brandGold", label: "Brand gold", type: "text", i18n: false, max: 7, hint: "e.g. #f1b10f" },
+      { name: "brandGreen", label: "Brand green", type: "text", i18n: false, max: 7, hint: "e.g. #0c5814" },
     ],
     defaults: () => ({
       name: site.name,
@@ -130,6 +142,13 @@ export const DOCUMENTS = {
       brandRed: "",
       brandGold: "",
       brandGreen: "",
+    }),
+    arDefaults: () => ({
+      name: ar.siteText.name,
+      tagline: ar.siteText.tagline,
+      description: ar.siteText.description,
+      address: ar.siteText.address,
+      copyright: `${ar.siteText.name}. رقم التسجيل ${site.registration}.`,
     }),
   },
   navigation: {
@@ -165,6 +184,12 @@ export const DOCUMENTS = {
       footer: footerNav.map((c) => ({ title: c.title, items: c.items.map((n) => ({ label: n.label, href: n.href })) })),
       footerBlurb: "",
       showNewsletter: true,
+    }),
+    arDefaults: () => ({
+      main: ar.mainNav.map((n) => ({ label: n.label, description: n.description ?? "" })),
+      secondary: ar.secondaryNav.map((n) => ({ label: n.label })),
+      headerCta: "تبرّع",
+      footer: ar.footerNav.map((c) => ({ title: c.title, items: c.items.map((n) => ({ label: n.label })) })),
     }),
   },
   about: {
@@ -217,6 +242,15 @@ export const DOCUMENTS = {
       commitment: about.commitment,
       leadership: site.leadership.map((l) => ({ ...l })),
     }),
+    arDefaults: () => ({
+      intro: [...ar.about.intro],
+      vision: ar.about.vision,
+      mission: ar.about.mission,
+      values: [...ar.about.values],
+      approach: ar.about.approach.map((a) => ({ ...a })),
+      commitment: ar.about.commitment,
+      leadership: ar.siteText.leadership.map((l) => ({ ...l })),
+    }),
   },
   privacy: {
     key: "privacy",
@@ -240,6 +274,7 @@ export const DOCUMENTS = {
       },
     ],
     defaults: () => ({ updated: privacy.updated, sections: privacy.sections.map((s) => ({ ...s })) }),
+    arDefaults: () => ({ updated: ar.privacy.updated, sections: ar.privacy.sections.map((s) => ({ ...s })) }),
   },
   seo: {
     key: "seo",
@@ -251,8 +286,8 @@ export const DOCUMENTS = {
       { name: "indexing", label: "Allow search engines to index the site", type: "boolean", hint: "Turn off only for a staging copy." },
       { name: "titleTemplate", label: "Title suffix", type: "text", max: 80, hint: "Added after each page title, e.g. “· Attayseer”." },
       { name: "ogImage", label: "Default sharing image", type: "image", hint: "1200×630. Leave empty for the generated image." },
-      { name: "googleVerification", label: "Google Search Console verification code", type: "text", max: 120 },
-      { name: "extraDisallow", label: "Extra paths to hide from crawlers", type: "lines", max: 20, hint: "One path per line, e.g. /draft-page" },
+      { name: "googleVerification", label: "Google Search Console verification code", type: "text", i18n: false, max: 120 },
+      { name: "extraDisallow", label: "Extra paths to hide from crawlers", type: "lines", i18n: false, max: 20, hint: "One path per line, e.g. /draft-page" },
     ],
     defaults: () => ({ indexing: true, titleTemplate: "", ogImage: null, googleVerification: "", extraDisallow: [] }),
   },

@@ -1,18 +1,20 @@
-import Link from "next/link";
+import { Link } from "@/i18n/link";
 import { ArrowRight } from "lucide-react";
 import { Photo } from "@/components/ui/photo";
 import type { Activity } from "@/content/pages";
 import { cn } from "@/lib/utils";
+import { getDictionary } from "@/i18n/server";
 
 /** One reported activity: photo, facts table and narrative. */
-export function ActivityReport({ activity, flip = false, href }: { activity: Activity; flip?: boolean; href?: string }) {
+export async function ActivityReport({ activity, flip = false, href }: { activity: Activity; flip?: boolean; href?: string }) {
+  const t = (await getDictionary()).impact;
   const facts = [
-    { label: "Focus", value: activity.focus },
-    { label: "Date", value: activity.date },
-    { label: "Location", value: activity.location },
-    { label: "Provided", value: activity.provided },
-    { label: "Reached", value: activity.reached },
-    ...(activity.partner ? [{ label: "Partner", value: activity.partner }] : []),
+    { label: t.facts.focus, value: activity.focus },
+    { label: t.facts.date, value: activity.date },
+    { label: t.facts.location, value: activity.location },
+    { label: t.facts.provided, value: activity.provided },
+    { label: t.facts.reached, value: activity.reached },
+    ...(activity.partner ? [{ label: t.facts.partner, value: activity.partner }] : []),
   ];
 
   return (
@@ -38,7 +40,7 @@ export function ActivityReport({ activity, flip = false, href }: { activity: Act
         </dl>
         {href && (
           <Link href={href} className="mt-6 inline-flex items-center gap-2 font-medium text-green-700 underline underline-offset-4 hover:no-underline">
-            Read the full report <ArrowRight aria-hidden="true" className="size-4" />
+            {t.fullReport} <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         )}
       </div>

@@ -11,6 +11,12 @@ interface Base {
   required?: boolean;
   /** Spans both columns in the two-column form grid. */
   wide?: boolean;
+  /**
+   * Set false for words that are the same in every language (phone numbers,
+   * codes, colours). Text, rich text, lines, link labels and lists of them are
+   * otherwise translatable (see translate.ts).
+   */
+  i18n?: false;
 }
 
 export type Field =

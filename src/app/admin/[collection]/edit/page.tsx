@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Download, ExternalLink } from "lucide-react";
+import { Download, ExternalLink, Languages } from "lucide-react";
+import { entryTranslationKey } from "@/lib/content/translate";
 import { requireStaff } from "@/lib/admin/session";
 import { can } from "@/lib/admin/permissions";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
@@ -64,10 +65,17 @@ export default async function EditEntry({ params, searchParams }: PageProps<"/ad
         description={meta ? `Last updated ${formatDateTime(meta.updated_at)}${meta.published_at ? ` · first published ${formatDateTime(meta.published_at)}` : ""}` : d.description}
         breadcrumb={crumbs}
         actions={
-          meta?.status === "published" && d.publicPath ? (
-            <LinkButton href={d.publicPath(meta.slug)} external>
-              <ExternalLink aria-hidden="true" /> View on site
-            </LinkButton>
+          id ? (
+            <>
+              {collection !== "email_templates" && <LinkButton href={`/admin/website/translate?key=${encodeURIComponent(entryTranslationKey(collection, id, "ar"))}`}>
+                <Languages aria-hidden="true" /> Arabic version
+              </LinkButton>}
+              {meta?.status === "published" && d.publicPath && (
+                <LinkButton href={d.publicPath(meta.slug)} external>
+                  <ExternalLink aria-hidden="true" /> View on site
+                </LinkButton>
+              )}
+            </>
           ) : undefined
         }
       />

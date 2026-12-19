@@ -2,6 +2,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/env";
+import { getLocale } from "@/i18n/server";
+import { localizeHref } from "@/i18n/config";
 
 export interface Donor {
   id: string;
@@ -64,6 +66,9 @@ export async function getDonor(): Promise<Donor | null> {
 /** As getDonor, but sends signed-out visitors to the sign-in page. */
 export async function requireDonor(next = "/account"): Promise<Donor> {
   const donor = await getDonor();
-  if (!donor) redirect(`/login?next=${encodeURIComponent(next)}`);
+  if (!donor) {
+    const locale = await getLocale();
+    redirect(localizeHref(`/login?next=${encodeURIComponent(localizeHref(next, locale))}`, locale));
+  }
   return donor;
 }

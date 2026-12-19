@@ -1,5 +1,7 @@
 import { Photo } from "@/components/ui/photo";
-import Link from "next/link";
+import { Link } from "@/i18n/link";
+import { getDictionary, getLocale } from "@/i18n/server";
+import { localizeHref, type Locale } from "@/i18n/config";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
@@ -16,8 +18,9 @@ export interface Crumb {
 }
 
 /** Metadata for a finished route registered in content/routes.ts. */
-export function routeMetadata(route: RouteEntry): Metadata {
+export function routeMetadata(route: RouteEntry, locale: Locale): Metadata {
   return pageMetadata({
+    locale,
     title: route.eyebrow,
     description: route.description,
     path: route.path,
@@ -27,7 +30,7 @@ export function routeMetadata(route: RouteEntry): Metadata {
 }
 
 /** Dark, photo-backed page opener with breadcrumbs. */
-export function PageHeader({
+export async function PageHeader({
   eyebrow,
   title,
   description,
@@ -47,13 +50,14 @@ export function PageHeader({
   tall?: boolean;
   children?: ReactNode;
 }) {
+  const [t, locale] = await Promise.all([getDictionary(), getLocale()]);
   const trail = crumbs ?? [
-    { name: "Home", path: "/" },
+    { name: t.common.home, path: "/" },
     { name: eyebrow, path },
   ];
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(trail)} />
+      <JsonLd data={breadcrumbJsonLd(trail.map((c) => ({ ...c, path: localizeHref(c.path, locale) })))} />
       <section
         data-surface="dark"
         className={cn(
@@ -68,7 +72,7 @@ export function PageHeader({
           </>
         )}
         <div className="container-site">
-          <nav aria-label="Breadcrumb">
+          <nav aria-label={t.chrome.breadcrumb}>
             <ol className="flex flex-wrap items-center gap-2 text-sm text-ink-300">
               {trail.map((c, i) => (
                 <li key={c.path} className="flex items-center gap-2">
@@ -152,13 +156,10 @@ export function PageSection({
 }
 
 /** Closing call to action shared by inner pages. */
-export function PageCta({
-  title = "Want to be part of this work?",
-  body = "Volunteer, partner with us, or contact the foundation about current needs and approved support arrangements.",
-}: {
-  title?: string;
-  body?: string;
-}) {
+export async function PageCta({ title, body }: { title?: string; body?: string }) {
+  const t = await getDictionary();
+  title ??= t.pageCta.title;
+  body ??= t.pageCta.body;
   return (
     <section data-surface="dark" className="bg-ink-900 py-20">
       <div className="container-site flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -168,10 +169,10 @@ export function PageCta({
         </div>
         <div className="flex flex-wrap gap-3">
           <ButtonLink href="/volunteer" magnetic>
-            Get involved
+            {t.common.getInvolved}
           </ButtonLink>
           <ButtonLink href="/contact" variant="outline" arrow={false} magnetic>
-            Contact us
+            {t.common.contactUs}
           </ButtonLink>
         </div>
       </div>

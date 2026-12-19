@@ -6,6 +6,8 @@ import { getPageMeta } from "@/lib/content/store";
 import { pageMetadata } from "@/lib/seo";
 import { RichText } from "@/components/ui/rich-text";
 import type { ImageAsset } from "@/types/content";
+import { getLocale } from "@/i18n/server";
+import type { Locale } from "@/i18n/config";
 
 /**
  * Built-in pages read their header, SEO and optional extra content from
@@ -24,8 +26,9 @@ export async function getRoute(key: BuiltInPageKey) {
 }
 
 export async function builtInMetadata(key: BuiltInPageKey): Promise<Metadata> {
-  const m = await getPageMeta(key);
+  const [m, locale] = await Promise.all([getPageMeta(key), getLocale()]);
   const base = pageMetadata({
+    locale,
     title: m.seoTitle || m.eyebrow,
     description: m.seoDescription || m.description,
     path: routes[key].path,
@@ -50,10 +53,11 @@ export function PageIntro({ html }: { html: string }) {
 /** Metadata for a CMS entry page, honouring its SEO panel. */
 export function entryMetadata(
   seo: Record<string, unknown> | undefined,
-  fallback: { title: string; description: string; path: string; image?: ImageAsset | null; type?: "website" | "article" },
+  fallback: { title: string; description: string; path: string; locale: Locale; image?: ImageAsset | null; type?: "website" | "article" },
 ): Metadata {
   const s = seo ?? {};
   const base = pageMetadata({
+    locale: fallback.locale,
     title: (s.title as string) || fallback.title,
     description: (s.description as string) || fallback.description,
     path: fallback.path,

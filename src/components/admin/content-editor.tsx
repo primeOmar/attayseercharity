@@ -35,9 +35,12 @@ export function ContentEditor({
   canPublish,
   critical,
   previewPath,
+  reference,
   children,
 }: {
   contentKey: string;
+  /** Translation mode: the English document, shown beside each field. */
+  reference?: Doc;
   initial: Doc;
   fields?: Field[];
   status: ContentStatus;
@@ -114,7 +117,7 @@ export function ContentEditor({
 
       {children ? children({ value, onChange, errors }) : fields ? (
         <div className="rounded-xl border border-stone-200 bg-white p-4 sm:p-6">
-          <FieldEditor fields={fields} value={value} onChange={onChange} errors={errors} />
+          <FieldEditor fields={fields} value={value} onChange={onChange} errors={errors} reference={reference} />
         </div>
       ) : null}
 

@@ -5,7 +5,7 @@ import { Sparkle } from "@/components/ui/primitives";
  * holds two identical runs (the second aria-hidden) and slides by one run.
  * Pauses on hover/focus; becomes a static wrapped list for reduced motion.
  */
-export function ValuesMarquee({ items }: { items: readonly string[] }) {
+export function ValuesMarquee({ items, srLabel }: { items: readonly string[]; srLabel: string }) {
   const run = (hidden: boolean) => (
     <ul aria-hidden={hidden || undefined} className="flex shrink-0 items-center">
       {items.map((item) => (
@@ -21,7 +21,7 @@ export function ValuesMarquee({ items }: { items: readonly string[] }) {
 
   return (
     <div className="marquee overflow-hidden border-y border-ivory-100/10 py-6 sm:py-8">
-      <p className="sr-only">Our values and partners: {items.join(", ")}.</p>
+      <p className="sr-only">{srLabel}</p>
       <div aria-hidden="true" className="marquee-track flex w-max" style={{ "--marquee-duration": `${items.length * 5}s` } as React.CSSProperties}>
         {run(false)}
         {run(true)}

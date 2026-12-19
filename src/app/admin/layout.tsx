@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import "../globals.css";
+import { fontVariables } from "../fonts";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { requireStaff, type Staff } from "@/lib/admin/session";
 import { can } from "@/lib/admin/permissions";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { signOut } from "@/app/(site)/login/actions";
+import { signOut } from "@/app/[lang]/(site)/login/actions";
 import { AdminShell, type ShellAlert } from "@/components/admin/shell";
 import { FlashToast } from "@/components/admin/controls";
 import { PageSkeleton } from "@/components/admin/ui";
@@ -19,16 +21,19 @@ export const metadata: Metadata = {
  * again by every page and server action for its specific permission.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
+  // The admin is its own root layout (the public site's lives under app/[lang]) and stays in English.
   return (
-    <>
-      <Suspense fallback={<div className="min-h-[100svh] bg-stone-100 p-8"><PageSkeleton /></div>}>
-        <AdminFrame>{children}</AdminFrame>
-      </Suspense>
-      {/* The admin is always request-time: lets metadata (site title etc.) resolve per request too. */}
-      <Suspense fallback={null}>
-        <RequestTime />
-      </Suspense>
-    </>
+    <html lang="en" dir="ltr" className={`${fontVariables} antialiased`} suppressHydrationWarning>
+      <body>
+        <Suspense fallback={<div className="min-h-[100svh] bg-stone-100 p-8"><PageSkeleton /></div>}>
+          <AdminFrame>{children}</AdminFrame>
+        </Suspense>
+        {/* The admin is always request-time: lets metadata (site title etc.) resolve per request too. */}
+        <Suspense fallback={null}>
+          <RequestTime />
+        </Suspense>
+      </body>
+    </html>
   );
 }
 
